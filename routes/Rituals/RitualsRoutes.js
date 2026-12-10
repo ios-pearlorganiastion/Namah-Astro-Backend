@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 
 const ritualController = require('../../controllers/User/userRitualController');
-const { verifyToken, isAdmin, isPandit, isUser } = require('../../middleware/auth');
+const { verifyToken, verifyTokenOrGuest, isAdmin, isPandit, isUser } = require('../../middleware/auth');
 const adminRitualController = require("../../controllers/admin/adminRitualController");
 const upload = require("../../middleware/upload");
 
@@ -19,13 +19,13 @@ router.put('/:id', verifyToken,isAdmin,upload.single('image'),  adminRitualContr
 router.delete('/:id', verifyToken, isAdmin, adminRitualController.deleteRitual);
 
 
-router.get('/rituals', verifyToken, ritualController.getRituals);
+router.get('/rituals', verifyTokenOrGuest, ritualController.getRituals);
 
 
 
-router.get('/rituals/search', verifyToken, ritualController.searchRituals);
+router.get('/rituals/search', verifyTokenOrGuest, ritualController.searchRituals);
 
-router.get('/rituals/detail/:id', verifyToken, ritualController.getRitualById);
+router.get('/rituals/detail/:id', verifyTokenOrGuest, ritualController.getRitualById);
 
 router.get('/rituals/available-pandits', verifyToken, ritualController.getAvailablePandits);
 

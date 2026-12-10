@@ -15,15 +15,15 @@ const {
     getPanditById,
     updateFCMToken 
 } = require('../../controllers/User/userAuth');
-const { verifyToken, isUser } = require('../../middleware/auth');
+const { verifyToken, verifyTokenOrGuest, isUser, isUserOrGuest } = require('../../middleware/auth');
 
 router.post('/verify-otp', verifyOTP);
 router.post('/deactivate-account', verifyToken, isUser, deactivateAccount);
 router.post('/activate-account', verifyToken, isUser, activateAccount);
 
-router.get('/partners', verifyToken, isUser, getPartners);
-router.get('/all-partners', verifyToken, isUser, getAllPartnersForUser);
-router.get("/search-experts", verifyToken, isUser, searchExperts);
+router.get('/partners', verifyTokenOrGuest, isUserOrGuest, getPartners);
+router.get('/all-partners', verifyTokenOrGuest, isUserOrGuest, getAllPartnersForUser);
+router.get("/search-experts", verifyTokenOrGuest, isUserOrGuest, searchExperts);
 
 router.get('/pandits', verifyToken, isUser, getAllPandits);
 router.get('/search-pandits', verifyToken, isUser, searchPandits);

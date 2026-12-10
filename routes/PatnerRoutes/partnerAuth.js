@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const upload = require('../../middleware/upload');
-const { verifyToken, isPartner } = require('../../middleware/auth');
+const { verifyToken, verifyTokenOrGuest, isPartner } = require('../../middleware/auth');
 
 const { 
     verifyOtp, 
@@ -155,8 +155,8 @@ router.post(
     addBankAccount
 );
 
-router.get("/top-astrologers", verifyToken, getTopAstrologers);
-router.get("/astrologerById/:id", verifyToken, getAstrologerById);
+router.get("/top-astrologers", verifyTokenOrGuest, getTopAstrologers);
+router.get("/astrologerById/:id", verifyTokenOrGuest, getAstrologerById);
 
 router.put(
     '/bank-account',

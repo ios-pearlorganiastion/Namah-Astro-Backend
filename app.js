@@ -99,6 +99,7 @@ app.use("/api/admin/restrictKeyword", require("./routes/AdminRoutes/adminRestric
 app.use("/api/video/call", require("./routes/agora/videoCallRoutes"));
 app.use("/api/contact", require("./routes/contact/contactRoutes"));
 app.use("/api/video-blogs", require("./routes/Articles/videoBlogRoutes"));
+app.use("/api/guest", require("./routes/GuestRoutes/guestRoutes"));
 
 setInterval(async () => {
     try {

@@ -13,19 +13,19 @@ const {
     subscribe 
 } = require('../../controllers/admin/adminInsightController'); 
 
-const { verifyToken , isAdmin,isUser} = require('../../middleware/auth'); 
+const { verifyToken, verifyTokenOrGuest, isAdmin, isUser, isUserOrGuest } = require('../../middleware/auth'); 
 
 const upload = require('../../middleware/upload'); 
 
-router.get('/list', verifyToken,isUser,getAllArticles);
+router.get('/list', verifyTokenOrGuest, isUserOrGuest, getAllArticles);
 
-router.get('/featured', verifyToken,isUser,getFeaturedArticle);
+router.get('/featured', verifyTokenOrGuest, isUserOrGuest, getFeaturedArticle);
 
-router.get('/categories',  verifyToken,isUser,getCategoriesList);
+router.get('/categories', verifyTokenOrGuest, isUserOrGuest, getCategoriesList);
 
-router.get('/detail/:slug', verifyToken,isUser, getArticleDetail);
+router.get('/detail/:slug', verifyTokenOrGuest, isUserOrGuest, getArticleDetail);
 
-router.get('/related',  verifyToken,isUser,getRelatedArticles);
+router.get('/related', verifyTokenOrGuest, isUserOrGuest, getRelatedArticles);
 
 router.post('/subscribe',verifyToken,isUser, subscribe);
 
