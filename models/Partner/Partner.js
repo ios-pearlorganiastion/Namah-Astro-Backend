@@ -127,7 +127,7 @@ const partnerSchema = new mongoose.Schema(
       },
       uploadedAt: { type: Date, default: null },
     },
-    
+
     astrologyCertificate: {
       url: { type: String, default: null },
       status: {
@@ -223,6 +223,10 @@ const partnerSchema = new mongoose.Schema(
           "MARRIAGE & FAMILY",
           "HEALTH & WELLNESS",
           "BUSINESS & WEALTH",
+          "SPIRITUAL GUIDANCE",
+          "MEDITATION & YOGA",
+          "MINDFULNESS & WELLNESS",
+          "DEVOTION & SCRIPTURE"
         ],
       },
     ],
