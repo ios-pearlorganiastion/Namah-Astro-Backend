@@ -16,7 +16,7 @@ const hit = (key, limit, windowMs) => {
         return { allowed: true, remaining: limit - 1, retryAfterMs: 0 };
     }
     entry.count += 1;
-    return {
+    return { 
         allowed: entry.count <= limit,
         remaining: Math.max(0, limit - entry.count),
         retryAfterMs: Math.max(0, entry.resetAt - now)

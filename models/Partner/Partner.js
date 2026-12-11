@@ -11,6 +11,12 @@ const partnerSchema = new mongoose.Schema(
       type: String,
       default: "partner",
     },
+    kind: {
+      type: String,
+      enum: ["astrologer", "guru"],
+      default: "astrologer",
+      index: true,
+    },
     otp: {
       type: String,
     },

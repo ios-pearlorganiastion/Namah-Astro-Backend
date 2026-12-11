@@ -155,6 +155,7 @@ const searchExperts = async (req, res) => {
     try {
         const { search } = req.query;
         let query = {
+            kind: { $ne: 'guru' },
             isVerified: true,
             isProfileComplete: true,
             profileApprovalStatus: 'Approved'
@@ -177,6 +178,7 @@ const searchExperts = async (req, res) => {
 const getPartners = async (req, res) => {
     try {
         const partners = await Partner.find({
+            kind: { $ne: 'guru' },
             isVerified: true,
             isProfileComplete: true,
             profileApprovalStatus: 'Approved'
@@ -194,6 +196,7 @@ const getPartners = async (req, res) => {
 const getAllPartnersForUser = async (req, res) => {
     try {
         const partners = await Partner.find({
+            kind: { $ne: 'guru' },
             isVerified: true,
             isProfileComplete: true,
             profileApprovalStatus: 'Approved'

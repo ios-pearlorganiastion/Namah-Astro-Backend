@@ -151,6 +151,7 @@ const register = async (req, res) => {
       minRate,
       bio,
       categories,
+      kind,
     } = req.body;
 
     let profilePicUrl = partner.profilePic;
@@ -187,6 +188,9 @@ const register = async (req, res) => {
     partner.minRate = minRate ? Number(minRate) : partner.minRate;
     partner.additionalPhotos = additionalPhotosUrls;
     partner.bio = bio;
+    if (kind === "guru" || kind === "astrologer") {
+      partner.kind = kind;
+    }
     partner.isProfileComplete = true;
     partner.profileApprovalStatus = "Pending";
 
@@ -573,6 +577,7 @@ const logoutPartner = async (req, res) => {
 const getTopAstrologers = async (req, res) => {
   try {
     let query = {
+      kind: { $ne: "guru" },
       isActive: true,
       profileApprovalStatus: "Approved",
       isVerified: true,
