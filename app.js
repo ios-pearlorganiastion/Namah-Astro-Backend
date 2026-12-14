@@ -102,6 +102,11 @@ app.use("/api/video-blogs", require("./routes/Articles/videoBlogRoutes"));
 app.use("/api/user/gurus", require("./routes/UserRoutes/guruRoutes"));
 app.use("/api/admin/gurus", require("./routes/AdminRoutes/adminGuruRoutes"));
 app.use("/api/guest", require("./routes/GuestRoutes/guestRoutes"));
+const liveScheduleRoutes = require("./routes/agora/liveScheduleRoutes");
+app.use("/api/partner/live-schedule", liveScheduleRoutes.partnerRouter);
+app.use("/api/user/live-schedule", liveScheduleRoutes.userRouter);
+app.use("/l", liveScheduleRoutes.shareRouter);
+require("./services/liveScheduleJob").start();
 
 setInterval(async () => {
     try {
