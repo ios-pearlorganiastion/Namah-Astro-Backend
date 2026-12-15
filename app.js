@@ -45,6 +45,7 @@ app.use(cookieParser());
 
 app.use("/api/user", userAuthRoutes);
 app.use("/api/user/cart", cartRoutes);
+app.use("/api/partner/gallery", require("./routes/PatnerRoutes/partnerGalleryRoutes"));
 app.use("/api/partner", partnerAuthRoutes);
 app.use("/api/partner", partnerAvailabilityRoutes);
 app.use("/api/partner/earnings", partnerEarningsRoutes);

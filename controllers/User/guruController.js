@@ -14,6 +14,7 @@ const PUBLIC_FIELDS = [
     'qualification',
     'minRate',
     'bio',
+    'additionalPhotos',
     'averageRating',
     'totalReviews',
     'isOnline',
