@@ -1,6 +1,17 @@
 const { getMessaging } = require('firebase-admin/messaging');
 
-const sendPushNotification = async (token, data = {}, notification = null) => {
+const saveToInbox = (token, data, notification) => {
+    try {
+        const { storeForToken } = require('../services/inboxService');
+        storeForToken(token, { title: notification.title, body: notification.body, data }).catch((error) => {
+            console.error('Inbox save failed:', error.message);
+        });
+    } catch (error) {
+        console.error('Inbox save failed:', error.message);
+    }
+};
+
+const sendPushNotification = async (token, data = {}, notification = null, meta = {}) => {
     try {
         if (!token) {
             return null;
@@ -45,6 +56,11 @@ const sendPushNotification = async (token, data = {}, notification = null) => {
         }
 
         const response = await getMessaging().send(message);
+
+        if (notification && notification.title && !(meta && meta.skipInbox)) {
+            saveToInbox(token, stringifiedData, notification);
+        }
+
         return response;
     } catch (error) {
         console.error('Error sending push notification:', error.message);

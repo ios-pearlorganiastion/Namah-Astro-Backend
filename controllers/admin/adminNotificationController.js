@@ -84,7 +84,7 @@ const sendAdminNotification = async (req, res) => {
     const dataPayload = imageUrl ? { imageUrl } : {};
 
     const results = await Promise.allSettled(
-      tokens.map((token) => sendPushNotification(token, dataPayload, notificationPayload))
+      tokens.map((token) => sendPushNotification(token, dataPayload, notificationPayload, { skipInbox: true }))
     );
 
     let successCount = 0;
@@ -109,6 +109,10 @@ const sendAdminNotification = async (req, res) => {
       failureCount,
       sentBy: req.user ? req.user.id : null,
     });
+
+    require("../../services/inboxService")
+      .storeBroadcast({ targetType, targetIds, targetModel, title, body, imageUrl })
+      .catch((error) => console.error("Inbox broadcast failed:", error.message));
 
     return res.status(200).json({
       success: true,

@@ -81,6 +81,7 @@ app.use("/", require("./routes/AdminRoutes/blogRoutes"));
 
 app.use("/api/admin", adminAuthRoutes);
 app.use("/api/admin/notifications", adminNotificationRoutes);
+app.use("/api/inbox", require("./routes/inbox/inboxRoutes"));
 app.use("/api/admin/banner", bannerRoutes);
 app.use("/api/admin/product-category", productCategoryRoutes);
 app.use("/api/admin/product", productRoutes);
