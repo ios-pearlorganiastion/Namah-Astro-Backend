@@ -19,6 +19,7 @@ const productRoutes = require("./routes/AdminRoutes/E-comm/productRoutes");
 const couponRoutes = require("./routes/AdminRoutes/E-comm/couponRoutes");
 const cartRoutes = require("./routes/UserRoutes/cartRoutes");
 const ticketRoutes = require("./routes/ticketRoutes/ticketRoutes");
+const chatUserRoutes = require("./routes/AdminRoutes/chatUserRoutes");
 const razorpayInstance = require("./config/razorpay");
 
 const consultationRatingRoutes = require("./routes/ConsultationRatingRoutes/consultationRatingRoutes");
@@ -79,6 +80,7 @@ app.use("/api/palm", require("./routes/palm/palmRoutes"));
 app.use("/article", require("./routes/AdminRoutes/blogRoutes"));
 app.use("/", require("./routes/AdminRoutes/blogRoutes"));
 
+app.use("/api/admin/chat-user", chatUserRoutes);
 app.use("/api/admin", adminAuthRoutes);
 app.use("/api/admin/notifications", adminNotificationRoutes);
 app.use("/api/inbox", require("./routes/inbox/inboxRoutes"));

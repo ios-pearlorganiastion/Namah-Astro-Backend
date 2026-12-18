@@ -7,7 +7,9 @@ const {
     getMyTickets,
     getTicketById,
     getAllTicketsAdmin,
-    updateTicketStatusAdmin
+    updateTicketStatusAdmin,
+    getTicketSummaryAdmin,
+    markTicketsSeenAdmin
 } = require('../../controllers/ticketController/ticketController');
 
 router.post(
@@ -41,6 +43,20 @@ router.put(
     verifyToken,
     isAdmin,
     updateTicketStatusAdmin
+);
+
+router.get(
+    '/admin/summary',
+    verifyToken,
+    isAdmin,
+    getTicketSummaryAdmin
+);
+
+router.post(
+    '/admin/seen',
+    verifyToken,
+    isAdmin,
+    markTicketsSeenAdmin
 );
 
 module.exports = router;

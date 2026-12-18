@@ -46,7 +46,13 @@ const ticketSchema = new mongoose.Schema({
     resolvedAt: {
         type: Date,
         default: null
+    },
+    adminSeenAt: {
+        type: Date,
+        default: null
     }
 }, { timestamps: true });
+
+ticketSchema.index({ status: 1, adminSeenAt: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Ticket', ticketSchema);
