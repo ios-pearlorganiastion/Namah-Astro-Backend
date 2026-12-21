@@ -12,11 +12,18 @@ let cachedAt = 0;
 
 const get = async () => {
     if (cached && Date.now() - cachedAt < CACHE_MS) return cached;
-    const doc = await AstroAiConfig.findOneAndUpdate(
+    let doc = await AstroAiConfig.findOneAndUpdate(
         { key: 'default' },
         { $setOnInsert: { key: 'default' } },
         { upsert: true, new: true, setDefaultsOnInsert: true }
     ).lean();
+    if (doc && doc.model === 'gemini-2.5-flash') {
+        doc = await AstroAiConfig.findOneAndUpdate(
+            { key: 'default', model: 'gemini-2.5-flash' },
+            { $set: { model: 'gemini-3.5-flash-lite' } },
+            { new: true }
+        ).lean() || { ...doc, model: 'gemini-3.5-flash-lite' };
+    }
     cached = doc;
     cachedAt = Date.now();
     return doc;
