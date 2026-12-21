@@ -17,12 +17,12 @@ const get = async () => {
         { $setOnInsert: { key: 'default' } },
         { upsert: true, new: true, setDefaultsOnInsert: true }
     ).lean();
-    if (doc && doc.model === 'gemini-2.5-flash') {
+    if (doc && (doc.model === 'gemini-2.5-flash' || doc.thinkingBudget === 0)) {
         doc = await AstroAiConfig.findOneAndUpdate(
-            { key: 'default', model: 'gemini-2.5-flash' },
-            { $set: { model: 'gemini-3.5-flash-lite' } },
+            { key: 'default' },
+            { $set: { model: doc.model === 'gemini-2.5-flash' ? 'gemini-3.5-flash-lite' : doc.model, thinkingBudget: -1 } },
             { new: true }
-        ).lean() || { ...doc, model: 'gemini-3.5-flash-lite' };
+        ).lean() || { ...doc, model: doc.model === 'gemini-2.5-flash' ? 'gemini-3.5-flash-lite' : doc.model, thinkingBudget: -1 };
     }
     cached = doc;
     cachedAt = Date.now();

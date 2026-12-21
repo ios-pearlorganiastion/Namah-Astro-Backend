@@ -5,7 +5,7 @@ const astroAiConfigSchema = new mongoose.Schema(
         key: { type: String, default: 'default', unique: true },
         enabled: { type: Boolean, default: true },
         model: { type: String, default: 'gemini-3.5-flash-lite', trim: true },
-        thinkingBudget: { type: Number, default: 0, min: -1, max: 24576 },
+        thinkingBudget: { type: Number, default: -1, min: -1, max: 24576 },
         temperature: { type: Number, default: 0.6, min: 0, max: 1.5 },
         maxOutputTokens: { type: Number, default: 450, min: 100, max: 1500 },
         horoscopeMaxTokens: { type: Number, default: 900, min: 200, max: 2000 },

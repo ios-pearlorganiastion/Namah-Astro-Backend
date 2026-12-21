@@ -85,8 +85,20 @@ const generate = async ({ config, system, prompt, maxTokens, json = false, sleep
         try {
             data = await post(config.model, body);
         } catch (error) {
-            if (error.status === 400 && generationConfig.thinkingConfig && /thinking/i.test(error.message || '')) {
+            if (error.status === 400 && generationConfig.thinkingConfig) {
                 delete generationConfig.thinkingConfig;
+                try {
+                    data = await post(config.model, body);
+                } catch (err2) {
+                    if (err2.status === 400 && generationConfig.temperature !== undefined) {
+                        delete generationConfig.temperature;
+                        data = await post(config.model, body);
+                    } else {
+                        throw err2;
+                    }
+                }
+            } else if (error.status === 400 && generationConfig.temperature !== undefined) {
+                delete generationConfig.temperature;
                 data = await post(config.model, body);
             } else {
                 const retryable = error.code === 'AI_RATE_LIMITED' || (error.status && error.status >= 500);
