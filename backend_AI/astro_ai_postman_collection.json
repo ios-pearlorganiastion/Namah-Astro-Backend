@@ -1,0 +1,266 @@
+{
+  "info": {
+    "name": "Astrology Narhari - Gemini Astro AI",
+    "description": "Postman collection for testing Gemini Astro AI endpoints (Daily Horoscopes for User/Guest, Kundli AI Reading, Ask-AI, Quota, Suggestions, and Admin Config/Stats/Generate).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "userToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userOrGuestToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sign",
+      "value": "aries",
+      "type": "string"
+    },
+    {
+      "key": "lang",
+      "value": "en",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Daily Horoscopes (User or Guest Token)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{userOrGuestToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Get All 12 Signs Horoscope",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/astro-ai/horoscope?lang={{lang}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "astro-ai", "horoscope"],
+              "query": [
+                { "key": "lang", "value": "{{lang}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Single Sign Horoscope",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/astro-ai/horoscope/{{sign}}?lang={{lang}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "astro-ai", "horoscope", "{{sign}}"],
+              "query": [
+                { "key": "lang", "value": "{{lang}}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. User Astro AI (User Token Only)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{userToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Get User AI Quota",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/astro-ai/quota",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "astro-ai", "quota"]
+            }
+          }
+        },
+        {
+          "name": "Get AI Suggestions & Preset Questions",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/astro-ai/suggestions?lang={{lang}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "astro-ai", "suggestions"],
+              "query": [
+                { "key": "lang", "value": "{{lang}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Generate Kundli AI Reading (overview|career|love|health|finance)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"{{lang}}\",\n  \"section\": \"career\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/astro-ai/kundli-reading",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "astro-ai", "kundli-reading"]
+            }
+          }
+        },
+        {
+          "name": "Ask AI (With User Kundli Chart)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"When is a good time for a job change in my chart?\",\n  \"language\": \"{{lang}}\",\n  \"useChart\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/astro-ai/ask",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "astro-ai", "ask"]
+            }
+          }
+        },
+        {
+          "name": "Ask AI (General Question, useChart: false)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"What does Saturn in the 10th house mean?\",\n  \"language\": \"{{lang}}\",\n  \"useChart\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/astro-ai/ask",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "astro-ai", "ask"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Admin Astro AI (Admin Token Only)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{adminToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Get Astro AI Config",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/astro-ai/config",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "astro-ai", "config"]
+            }
+          }
+        },
+        {
+          "name": "Update Astro AI Config",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true,\n  \"model\": \"gemini-2.5-flash\",\n  \"askPerDay\": 5,\n  \"askPerMonth\": 30,\n  \"kundliPerDay\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/astro-ai/config",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "astro-ai", "config"]
+            }
+          }
+        },
+        {
+          "name": "Get Astro AI Usage Stats",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/astro-ai/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "astro-ai", "stats"]
+            }
+          }
+        },
+        {
+          "name": "Generate Daily Horoscopes Now",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"force\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/astro-ai/horoscope/generate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "astro-ai", "horoscope", "generate"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

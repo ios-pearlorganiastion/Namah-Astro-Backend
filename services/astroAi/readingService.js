@@ -16,6 +16,7 @@ const sha = (value) => crypto.createHash('sha256').update(value).digest('hex').s
 
 const mapProviderError = (error) => {
     if (error instanceof AstroAiError) return error;
+    console.error('Astro AI provider error:', error.code, error.status, error.message);
     if (error.code === 'AI_RATE_LIMITED' || error.code === 'AI_BUSY') return new AstroAiError('AI_BUSY', 503);
     return new AstroAiError('AI_UNAVAILABLE', 503);
 };
