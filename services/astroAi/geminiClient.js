@@ -85,10 +85,15 @@ const generate = async ({ config, system, prompt, maxTokens, json = false, sleep
         try {
             data = await post(config.model, body);
         } catch (error) {
-            const retryable = error.code === 'AI_RATE_LIMITED' || (error.status && error.status >= 500);
-            if (!retryable) throw error;
-            await sleepFn(2500);
-            data = await post(config.model, body);
+            if (error.status === 400 && generationConfig.thinkingConfig && /thinking/i.test(error.message || '')) {
+                delete generationConfig.thinkingConfig;
+                data = await post(config.model, body);
+            } else {
+                const retryable = error.code === 'AI_RATE_LIMITED' || (error.status && error.status >= 500);
+                if (!retryable) throw error;
+                await sleepFn(2500);
+                data = await post(config.model, body);
+            }
         }
 
         const candidate = data.candidates && data.candidates[0];
