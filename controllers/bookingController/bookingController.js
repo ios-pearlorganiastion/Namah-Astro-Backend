@@ -7,6 +7,7 @@ const moment = require('moment');
 const { validateBookingTime } = require('../../utils/dateValidator');
 const sendPushNotification = require("../../utils/notificationService");
 const CommissionConfig = require('../../models/Partner/CommissionConfig');
+const { settleService, serviceTypeFromBookingMode } = require('../../services/commission/settlementService');
 const { sendBookingConfirmedEvent } = require('../../services/bookingEventsService');
 
 
@@ -704,9 +705,23 @@ const completeBooking = async (req, res) => {
         await booking.save();
 
         
+        const split = await settleService({
+            sourceType: 'booking',
+            sourceId: booking._id,
+            partnerId,
+            userId: booking.user ? booking.user._id : null,
+            serviceType: serviceTypeFromBookingMode(booking.mode),
+            grossAmount: finalFee
+        });
+        if (split.mode === 'live') {
+            booking.partnerEarning = split.partnerAmount;
+            booking.adminCommission = split.adminAmount;
+            await booking.save();
+        }
+
         const partner = await Partner.findById(partnerId);
         if (partner) {
-            partner.walletBalance = (partner.walletBalance || 0) + finalFee;
+            partner.walletBalance = (partner.walletBalance || 0) + split.partnerAmount;
             await partner.save();
         }
 

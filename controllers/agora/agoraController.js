@@ -6,6 +6,7 @@ const moment = require('moment');
 const Booking = require('../../models/Booking/Booking');
 const admin = require('firebase-admin');
 const sendPushNotification = require('../../utils/notificationService');
+const { settleService, serviceTypeFromBookingMode } = require('../../services/commission/settlementService');
 const crypto = require('crypto');
 
 // THESE API'S FOR LIVE STREAMING
@@ -525,9 +526,21 @@ exports.endConsultation = async (req, res) => {
         if (actualMinutes > booking.duration) actualMinutes = booking.duration;
         const actualFee = actualMinutes * booking.ratePerMinute;
         const refundAmount = booking.totalFee - actualFee;
+        const split = await settleService({
+            sourceType: 'booking',
+            sourceId: booking._id,
+            partnerId: booking.partner._id,
+            userId: booking.user._id,
+            serviceType: serviceTypeFromBookingMode(booking.mode),
+            grossAmount: actualFee
+        });
+        if (split.mode === 'live') {
+            booking.partnerEarning = split.partnerAmount;
+            booking.adminCommission = split.adminAmount;
+        }
         const partner = await Partner.findById(booking.partner._id);
         if (partner) {
-            partner.walletBalance = (partner.walletBalance || 0) + actualFee;
+            partner.walletBalance = (partner.walletBalance || 0) + split.partnerAmount;
             partner.isBusy = false;
             await partner.save();
         }

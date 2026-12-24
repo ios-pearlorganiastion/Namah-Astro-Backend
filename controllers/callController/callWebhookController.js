@@ -1,6 +1,7 @@
 const SessionRequest = require('../../models/SessionRequest/SessionRequest');
 const User = require('../../models/User');
 const Partner = require('../../models/Partner/Partner');
+const { settleService } = require('../../services/commission/settlementService');
 const admin = require('firebase-admin');
 
 const handleExotelWebhook = async (req, res) => {
@@ -82,13 +83,24 @@ const handleExotelWebhook = async (req, res) => {
         await sessionReq.save();
 
         if (totalDeductedAmount > 0) {
+            const split = await settleService({
+                sourceType: 'session',
+                sourceId: sessionReq._id,
+                partnerId: sessionReq.partner,
+                userId: sessionReq.user,
+                serviceType: sessionReq.type === 'call' ? 'call' : 'chat',
+                grossAmount: totalDeductedAmount
+            });
+
             await User.findByIdAndUpdate(sessionReq.user, {
                 $inc: { walletBalance: -totalDeductedAmount }
             });
 
-            await Partner.findByIdAndUpdate(sessionReq.partner, {
-                $inc: { walletBalance: totalDeductedAmount }
-            });
+            if (split.partnerAmount > 0) {
+                await Partner.findByIdAndUpdate(sessionReq.partner, {
+                    $inc: { walletBalance: split.partnerAmount }
+                });
+            }
         }
 
         try {

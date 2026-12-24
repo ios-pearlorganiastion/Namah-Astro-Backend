@@ -7,6 +7,7 @@ const mongoose = require('mongoose');
 const LiveSession = require('../../models/Agora/LiveSession');
 const GiftTransaction = require("../../models/Gift/GiftTransaction");
 const sendPushNotification = require("../../utils/notificationService")
+const { settleService } = require("../../services/commission/settlementService");
 
 //ADMIN API  
 
@@ -215,7 +216,17 @@ exports.sendGiftInLive = async (req, res) => {
         const pBalanceBefore = partner.walletBalance;
 
         const giftPrice = gift.price;
-        const partnerGets = giftPrice;
+        const giftTransactionId = new mongoose.Types.ObjectId();
+        const split = await settleService({
+            sourceType: 'gift',
+            sourceId: giftTransactionId,
+            partnerId: partner._id,
+            userId: user._id,
+            serviceType: 'live_gift',
+            grossAmount: giftPrice,
+            session
+        });
+        const partnerGets = split.partnerAmount;
 
         user.walletBalance -= giftPrice;
         partner.walletBalance += partnerGets;
@@ -226,6 +237,7 @@ exports.sendGiftInLive = async (req, res) => {
         await liveSession.save({ session });
 
         await GiftTransaction.create([{
+            _id: giftTransactionId,
             senderId: userId,
             receiverId: partner._id,
             sessionId: sessionId,

@@ -9,7 +9,9 @@ const ACTIONS = [
     'partner_approval',
     'partner_status_toggle',
     'partner_document_review',
-    'profile_change_review'
+    'profile_change_review',
+    'commission_rule_change',
+    'commission_mode_change'
 ];
 
 const adminAuditLogSchema = new mongoose.Schema({

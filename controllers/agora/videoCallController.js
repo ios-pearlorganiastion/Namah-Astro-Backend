@@ -6,6 +6,7 @@ const AdminEarning = require('../../models/Agora/AdminEarning');
 const { generateAgoraTokens } = require('../../services/agoraService');
 const moment = require('moment-timezone');
 const sendPushNotification = require('../../utils/notificationService');
+const { settleService } = require('../../services/commission/settlementService');
 
 exports.initiateVideoCall = async (req, res) => {
     try {
@@ -95,8 +96,21 @@ exports.terminateVideoCall = async (req, res) => {
 
         const finalDuration = actualDuration || 0;
         const totalActualFee = finalDuration * booking.ratePerMinute;
-        const adminAmt = parseFloat(((totalActualFee * booking.commissionPercentage) / 100).toFixed(2));
-        const finalEarnings = parseFloat((totalActualFee - adminAmt).toFixed(2));
+        const legacyAdminAmt = parseFloat(((totalActualFee * booking.commissionPercentage) / 100).toFixed(2));
+        const legacyEarnings = parseFloat((totalActualFee - legacyAdminAmt).toFixed(2));
+        const split = await settleService({
+            sourceType: 'booking',
+            sourceId: booking._id,
+            partnerId: booking.partner,
+            userId: booking.user._id,
+            serviceType: 'video',
+            grossAmount: totalActualFee,
+            legacyPartnerAmount: legacyEarnings,
+            session
+        });
+        const adminAmt = split.adminAmount;
+        const finalEarnings = split.partnerAmount;
+        if (split.mode === 'live' && split.commissionPct !== null) booking.commissionPercentage = split.commissionPct;
 
         booking.status = 'completed';
         booking.paymentStatus = 'completed';
@@ -199,8 +213,21 @@ exports.completeAndSettleCall = async (req, res) => {
 
         const finalDuration = actualDuration || booking.duration;
         const totalActualFee = finalDuration * booking.ratePerMinute;
-        const adminAmt = parseFloat(((totalActualFee * booking.commissionPercentage) / 100).toFixed(2));
-        const earnings = parseFloat((totalActualFee - adminAmt).toFixed(2));
+        const legacyAdminAmt = parseFloat(((totalActualFee * booking.commissionPercentage) / 100).toFixed(2));
+        const legacyEarnings = parseFloat((totalActualFee - legacyAdminAmt).toFixed(2));
+        const split = await settleService({
+            sourceType: 'booking',
+            sourceId: booking._id,
+            partnerId: booking.partner,
+            userId: booking.user._id,
+            serviceType: 'video',
+            grossAmount: totalActualFee,
+            legacyPartnerAmount: legacyEarnings,
+            session
+        });
+        const adminAmt = split.adminAmount;
+        const earnings = split.partnerAmount;
+        if (split.mode === 'live' && split.commissionPct !== null) booking.commissionPercentage = split.commissionPct;
 
         booking.status = 'completed';
         booking.paymentStatus = 'completed';

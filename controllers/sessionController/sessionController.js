@@ -3,6 +3,7 @@ const Partner = require("../../models/Partner/Partner");
 const { isPubliclyVisible } = require("../../utils/partnerVisibility");
 const User = require("../../models/User");
 const { FieldValue } = require("firebase-admin/firestore");
+const { settleService } = require("../../services/commission/settlementService");
 const admin = require("../../config/firebase");
 const { triggerExotelCall } = require("../../services/exotelService");
 const { sendBookingConfirmedEvent } = require("../../services/bookingEventsService");
@@ -589,14 +590,26 @@ const endSession = async (req, res) => {
     }
 
     if (totalDeductedAmount > 0) {
+      let partnerShare = totalDeductedAmount;
+      if (sessionReq.partner) {
+        const split = await settleService({
+          sourceType: "session",
+          sourceId: sessionReq._id,
+          partnerId: sessionReq.partner._id,
+          userId: sessionReq.user ? sessionReq.user._id : null,
+          serviceType: sessionReq.type === "call" ? "call" : "chat",
+          grossAmount: totalDeductedAmount,
+        });
+        partnerShare = split.partnerAmount;
+      }
       if (sessionReq.user) {
         await User.findByIdAndUpdate(sessionReq.user._id, {
           $inc: { walletBalance: -totalDeductedAmount },
         });
       }
-      if (sessionReq.partner) {
+      if (sessionReq.partner && partnerShare > 0) {
         await Partner.findByIdAndUpdate(sessionReq.partner._id, {
-          $inc: { walletBalance: totalDeductedAmount },
+          $inc: { walletBalance: partnerShare },
         });
       }
     }

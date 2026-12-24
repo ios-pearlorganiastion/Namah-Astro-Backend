@@ -5,6 +5,7 @@ const User = require('../../models/User');
 const sendPushNotification = require('../../utils/notificationService');
 const mongoose = require('mongoose');
 const CallLog = require("../../models/CallLog/CallLog");
+const { settleService, serviceTypeFromBookingMode } = require('../../services/commission/settlementService');
 
 exports.exotelWebhook = async (req, res) => {
     const payload = { ...req.query, ...req.body };
@@ -79,8 +80,22 @@ exports.exotelWebhook = async (req, res) => {
         let aComm = 0;
 
         if (isCallSuccessful) {
-            aComm = parseFloat((finalCost * 0.1).toFixed(2)); // Default 10% commission
-            pEarning = parseFloat((finalCost - aComm).toFixed(2));
+            const legacyComm = parseFloat((finalCost * 0.1).toFixed(2));
+            const legacyEarning = parseFloat((finalCost - legacyComm).toFixed(2));
+            const split = await settleService({
+                sourceType: isSessionRequest ? 'session' : 'booking',
+                sourceId: booking._id,
+                partnerId: partner ? partner._id : null,
+                userId: user ? user._id : null,
+                serviceType: isSessionRequest
+                    ? (booking.type === 'call' ? 'call' : 'chat')
+                    : serviceTypeFromBookingMode(booking.mode),
+                grossAmount: finalCost,
+                legacyPartnerAmount: legacyEarning,
+                session
+            });
+            aComm = split.adminAmount;
+            pEarning = split.partnerAmount;
 
             if (user) {
                 user.walletBalance = Math.max(0, parseFloat((user.walletBalance - finalCost).toFixed(2)));
