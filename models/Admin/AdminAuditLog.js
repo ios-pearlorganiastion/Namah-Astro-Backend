@@ -1,5 +1,17 @@
 const mongoose = require('mongoose');
 
+const ACTIONS = [
+    'view_chat_user',
+    'reveal_contact',
+    'admin_login',
+    'admin_create',
+    'admin_update',
+    'partner_approval',
+    'partner_status_toggle',
+    'partner_document_review',
+    'profile_change_review'
+];
+
 const adminAuditLogSchema = new mongoose.Schema({
     adminId: {
         type: String,
@@ -9,7 +21,7 @@ const adminAuditLogSchema = new mongoose.Schema({
     action: {
         type: String,
         required: true,
-        enum: ['view_chat_user', 'reveal_contact']
+        enum: ACTIONS
     },
     targetModel: {
         type: String,
@@ -23,6 +35,10 @@ const adminAuditLogSchema = new mongoose.Schema({
         type: String,
         default: null
     },
+    meta: {
+        type: mongoose.Schema.Types.Mixed,
+        default: null
+    },
     ip: {
         type: String,
         default: null
@@ -30,5 +46,7 @@ const adminAuditLogSchema = new mongoose.Schema({
 }, { timestamps: { createdAt: true, updatedAt: false } });
 
 adminAuditLogSchema.index({ createdAt: -1 });
+adminAuditLogSchema.index({ action: 1, createdAt: -1 });
 
 module.exports = mongoose.model('AdminAuditLog', adminAuditLogSchema);
+module.exports.ACTIONS = ACTIONS;

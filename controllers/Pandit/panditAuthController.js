@@ -27,6 +27,8 @@ const cleanUploadedFiles = (files) => {
     }
 };
 
+const { isDevLoginEnabled } = require('../../config/security');
+
 const verifyOtp = async (req, res) => {
     try {
         const { idToken, mobile: bodyMobile } = req.body;
@@ -35,7 +37,7 @@ const verifyOtp = async (req, res) => {
         if (idToken) {
             const decodedToken = await admin.auth().verifyIdToken(idToken);
             mobile = decodedToken.phone_number;
-        } else if (bodyMobile) {
+        } else if (bodyMobile && isDevLoginEnabled()) {
             mobile = bodyMobile;
         }
 

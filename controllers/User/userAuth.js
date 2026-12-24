@@ -7,6 +7,8 @@ const { DEACTIVATION_REASONS, ALLOWED_DURATIONS } = require('../../utils/deactiv
 const Transaction = require('../../models/Transaction/Transaction'); 
 const RitualTransaction = require('../../models/Ritual/RitualTransaction');
 
+const { isDevLoginEnabled } = require('../../config/security');
+
 const verifyOTP = async (req, res) => {
     try {
         const { idToken, mobile: bodyMobile } = req.body;
@@ -16,7 +18,7 @@ let firebaseUid = null;
             const decodedToken = await admin.auth().verifyIdToken(idToken);
             mobile = decodedToken.phone_number;
              firebaseUid = decodedToken.uid;
-        } else if (bodyMobile) {
+        } else if (bodyMobile && isDevLoginEnabled()) {
             mobile = bodyMobile;
         }
 

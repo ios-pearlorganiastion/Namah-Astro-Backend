@@ -1,7 +1,17 @@
 const Partner = require("../../models/Partner/Partner");
+const { canGoOnline } = require("../../utils/partnerVisibility");
 
 const dutyOn = async (req, res) => {
   try {
+    const current = await Partner.findById(req.user.id).select("isActive profileApprovalStatus");
+    if (current && !canGoOnline(current)) {
+      return res.status(403).json({
+        success: false,
+        code: "PARTNER_NOT_APPROVED",
+        message: "Your profile is not approved yet. You can go on duty after admin approval.",
+      });
+    }
+
     const partner = await Partner.findByIdAndUpdate(
       req.user.id,
       { isOnline: true },

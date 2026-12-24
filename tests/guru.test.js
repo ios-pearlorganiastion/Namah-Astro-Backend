@@ -35,6 +35,13 @@ stubModule('../models/Partner/Partner', {
     }
 });
 
+stubModule('../models/User', {
+    findById() {
+        const chain = { select: () => chain, lean: async () => ({ _id: 'x1', role: 'admin', isActive: true }) };
+        return chain;
+    }
+});
+
 const { toPublicGuru, visibleGuruFilter } = require('../controllers/User/guruController');
 const guruRoutes = require('../routes/UserRoutes/guruRoutes');
 const adminGuruRoutes = require('../routes/AdminRoutes/adminGuruRoutes');

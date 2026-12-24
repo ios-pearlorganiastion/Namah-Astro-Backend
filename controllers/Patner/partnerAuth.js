@@ -10,6 +10,9 @@ const {
   DEACTIVATION_REASONS,
   ALLOWED_DURATIONS,
 } = require("../../utils/deactivationReasons");
+const { getJwtSecret, isDevLoginEnabled } = require("../../config/security");
+const { publicVisibleFilter, PRIVATE_PARTNER_FIELDS } = require("../../utils/partnerVisibility");
+const { stageProfileChanges } = require("../../services/partnerReviewService");
 
 const uploadToCloudinary = async (filePath, folder) => {
   try {
@@ -53,7 +56,7 @@ const verifyOtp = async (req, res) => {
       const decodedToken = await admin.auth().verifyIdToken(idToken);
       mobile = decodedToken.phone_number;
       firebaseUid = decodedToken.uid;
-    } else if (bodyMobile) {
+    } else if (bodyMobile && isDevLoginEnabled()) {
       mobile = bodyMobile;
     }
 
@@ -65,7 +68,7 @@ const verifyOtp = async (req, res) => {
     }
 
     let partner = await Partner.findOne({ mobile });
-    const assignedRole = role || (partner ? partner.role : "partner");
+    const assignedRole = partner ? partner.role : "partner";
 
     if (!partner) {
       partner = await Partner.create({
@@ -86,9 +89,6 @@ const verifyOtp = async (req, res) => {
       }
 
       partner.isVerified = true;
-      if (role) {
-        partner.role = role;
-      }
       if (firebaseUid) {
         partner.firebaseUid = firebaseUid;
       }
@@ -96,8 +96,8 @@ const verifyOtp = async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: partner._id, role: partner.role },
-      process.env.JWT_SECRET || "SECRET_KEY_123",
+      { id: partner._id, role: "partner" },
+      getJwtSecret(),
       { expiresIn: "7d" },
     );
 
@@ -245,11 +245,19 @@ const updateProfile = async (req, res) => {
       fs.unlinkSync(filePath);
     }
 
+    const original = await Partner.findById(partnerId)
+      .select("fullName experience bio specialties languages profilePic profileApprovalStatus")
+      .lean();
+    const staged = stageProfileChanges(partner, original);
+
     await partner.save();
 
     return res.status(200).json({
       success: true,
-      message: "Profile updated successfully",
+      message: staged.staged
+        ? "Changes sent for admin approval. They will go live once approved."
+        : "Profile updated successfully",
+      pendingReview: staged.staged,
       data: partner,
     });
   } catch (error) {
@@ -576,13 +584,7 @@ const logoutPartner = async (req, res) => {
 
 const getTopAstrologers = async (req, res) => {
   try {
-    let query = {
-      kind: { $ne: "guru" },
-      isActive: true,
-      profileApprovalStatus: "Approved",
-      isVerified: true,
-      isProfileComplete: true,
-    };
+    let query = publicVisibleFilter({ kind: { $ne: "guru" } });
 
     const topAstrologers = await Partner.find(query)
       .select(
@@ -715,7 +717,7 @@ const getAstrologerById = async (req, res) => {
         message: "Invalid Astrologer ID format",
       });
     }
-    const astrologer = await Partner.findById(id);
+    const astrologer = await Partner.findOne({ _id: id, ...publicVisibleFilter() }).select(PRIVATE_PARTNER_FIELDS);
     if (!astrologer) {
       return res.status(404).json({
         success: false,

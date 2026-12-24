@@ -108,6 +108,8 @@ app.use("/api/contact", require("./routes/contact/contactRoutes"));
 app.use("/api/video-blogs", require("./routes/Articles/videoBlogRoutes"));
 app.use("/api/user/gurus", require("./routes/UserRoutes/guruRoutes"));
 app.use("/api/admin/gurus", require("./routes/AdminRoutes/adminGuruRoutes"));
+app.use("/api/admin/team", require("./routes/AdminRoutes/adminTeamRoutes"));
+app.use("/api/admin/partner-review", require("./routes/AdminRoutes/partnerReviewRoutes"));
 app.use("/api/guest", require("./routes/GuestRoutes/guestRoutes"));
 const liveScheduleRoutes = require("./routes/agora/liveScheduleRoutes");
 app.use("/api/partner/live-schedule", liveScheduleRoutes.partnerRouter);

@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Booking = require('../../models/Booking/Booking');
 const User = require('../../models/User');
 const Partner = require('../../models/Partner/Partner');
+const { isPubliclyVisible } = require('../../utils/partnerVisibility');
 const moment = require('moment');
 const { validateBookingTime } = require('../../utils/dateValidator');
 const sendPushNotification = require("../../utils/notificationService");
@@ -55,6 +56,13 @@ const scheduleBooking = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: 'Partner not found'
+            });
+        }
+
+        if (!isPubliclyVisible(partner)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Astrologer is currently unavailable'
             });
         }
 

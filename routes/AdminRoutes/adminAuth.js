@@ -38,9 +38,13 @@ const {
 const { verifyToken, isAdmin } = require("../../middleware/auth");
 const upload = require("../../middleware/upload");
 
-router.post("/verify-otp", verifyOtp);
+const { rateLimit } = require("../../middleware/rateLimit");
+const loginLimiter = rateLimit({ name: "admin-login", limit: 10, windowMs: 60 * 1000 });
+const refreshLimiter = rateLimit({ name: "admin-refresh", limit: 30, windowMs: 60 * 1000 });
 
-router.post("/refresh-token", refreshAccessToken);
+router.post("/verify-otp", loginLimiter, verifyOtp);
+
+router.post("/refresh-token", refreshLimiter, refreshAccessToken);
 
 router.post("/register", verifyToken, isAdmin, register);
 

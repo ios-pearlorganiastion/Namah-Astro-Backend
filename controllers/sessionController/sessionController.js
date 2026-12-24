@@ -1,5 +1,6 @@
 const SessionRequest = require("../../models/SessionRequest/SessionRequest");
 const Partner = require("../../models/Partner/Partner");
+const { isPubliclyVisible } = require("../../utils/partnerVisibility");
 const User = require("../../models/User");
 const { FieldValue } = require("firebase-admin/firestore");
 const admin = require("../../config/firebase");
@@ -29,6 +30,12 @@ const initiateSessionRequest = async (req, res) => {
       return res
         .status(400)
         .json({ success: false, message: "Astrologer is currently offline" });
+    }
+
+    if (!isPubliclyVisible(partner)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Astrologer is currently unavailable" });
     }
 
     const user = await User.findById(userId);

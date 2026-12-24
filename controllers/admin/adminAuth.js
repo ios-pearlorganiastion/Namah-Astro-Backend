@@ -7,6 +7,8 @@ const Pandit = require('../../models/Pandit/Pandit');
 const cloudinary = require("../../config/cloudinary");
 const admin = require("../../config/firebase");
 const sendPushNotification = require("../../utils/notificationService");
+const { getJwtSecret, getRefreshSecret, getAdminTokenTtl, isDevLoginEnabled } = require("../../config/security");
+const { logAdminAction } = require("../../services/auditService");
 
 const uploadToCloudinary = async (filePath, folder) => {
     try {
@@ -41,7 +43,7 @@ const verifyOtp = async (req, res) => {
       const decodedToken = await admin.auth().verifyIdToken(idToken);
       mobile = decodedToken.phone_number;
       firebaseUid = decodedToken.uid;
-    } else if (bodyMobile) {
+    } else if (bodyMobile && isDevLoginEnabled()) {
       mobile = bodyMobile;
     }
 
@@ -55,22 +57,10 @@ const verifyOtp = async (req, res) => {
     let adminUser = await User.findOne({ mobile });
 
     if (!adminUser) {
-      const adminCount = await User.countDocuments({ role: "admin" });
-      if (adminCount >= 10) {
-        return res.status(400).json({
-          success: false,
-          message: "Admin registration limit reached. Max 10 admins allowed.",
-        });
-      }
-
-      const newAdminData = {
-        mobile,
-        role: "admin",
-        isActive: true,
-      };
-      if (firebaseUid) newAdminData.firebaseUid = firebaseUid;
-
-      adminUser = await User.create(newAdminData);
+      return res.status(403).json({
+        success: false,
+        message: "This number is not registered as an admin. Ask a Super Admin to add you.",
+      });
     } else {
       if (adminUser.role !== "admin") {
         return res.status(400).json({
@@ -92,15 +82,14 @@ const verifyOtp = async (req, res) => {
       }
     }
 
-    // Access Token (1 Day)
     const token = jwt.sign(
       {
         id: adminUser._id,
         role: adminUser.role,
       },
-      process.env.JWT_SECRET || "secretkey",
+      getJwtSecret(),
       {
-        expiresIn: "1d",
+        expiresIn: getAdminTokenTtl(),
       }
     );
 
@@ -110,7 +99,7 @@ const verifyOtp = async (req, res) => {
         id: adminUser._id,
         role: adminUser.role,
       },
-      process.env.JWT_REFRESH_SECRET || "refreshsecretkey",
+      getRefreshSecret(),
       {
         expiresIn: "7d",
       }
@@ -119,6 +108,11 @@ const verifyOtp = async (req, res) => {
     
     adminUser.refreshToken = refreshToken;
     await adminUser.save();
+
+    await logAdminAction(
+      { user: { id: adminUser._id }, ip: req.ip },
+      { action: "admin_login", targetModel: "User", targetId: adminUser._id }
+    );
 
     return res.status(200).json({
       success: true,
@@ -131,6 +125,7 @@ const verifyOtp = async (req, res) => {
         mobile: adminUser.mobile,
         name: adminUser.name,
         role: adminUser.role,
+        adminRole: adminUser.adminRole || "super_admin",
         isProfileComplete: !!adminUser.name,
         isActive: adminUser.isActive,
       },
@@ -160,7 +155,7 @@ const refreshAccessToken = async (req, res) => {
     try {
       decoded = jwt.verify(
         refreshToken,
-        process.env.JWT_REFRESH_SECRET || "refreshsecretkey"
+        getRefreshSecret()
       );
     } catch (err) {
       return res.status(401).json({
@@ -198,9 +193,9 @@ const refreshAccessToken = async (req, res) => {
         id: adminUser._id,
         role: adminUser.role,
       },
-      process.env.JWT_SECRET || "secretkey",
+      getJwtSecret(),
       {
-        expiresIn: "1d",
+        expiresIn: getAdminTokenTtl(),
       }
     );
 
@@ -743,6 +738,13 @@ const updatePartnerDocumentStatus = async (req, res) => {
 
     await partner.save();
 
+    await logAdminAction(req, {
+      action: "partner_document_review",
+      targetModel: "Partner",
+      targetId: partner._id,
+      meta: { document, status, kycStatus: partner.kycStatus },
+    });
+
     return res.status(200).json({
       success: true,
       message: `${document} ${status} successfully`,
@@ -776,8 +778,20 @@ const approvePartnerProfile = async (req, res) => {
       });
     }
 
+    const reviewNote = String((req.body && req.body.reason) || "").trim().slice(0, 300) || null;
     partner.profileApprovalStatus = status;
+    partner.approvedBy = status === "Approved" ? req.user.id : null;
+    partner.approvedAt = status === "Approved" ? new Date() : null;
+    partner.rejectionReason = status === "Rejected" ? reviewNote : null;
+    partner.approvalHistory.push({ status, by: req.user.id, at: new Date(), note: reviewNote });
     await partner.save();
+
+    await logAdminAction(req, {
+      action: "partner_approval",
+      targetModel: "Partner",
+      targetId: partner._id,
+      meta: { status, note: reviewNote },
+    });
 
     res.status(200).json({
       success: true,
@@ -1014,6 +1028,13 @@ const togglePartnerStatus = async (req, res) => {
     }
 
     await partner.save();
+
+    await logAdminAction(req, {
+      action: "partner_status_toggle",
+      targetModel: "Partner",
+      targetId: partner._id,
+      meta: { isActive: partner.isActive, reason: reason || null },
+    });
 
     return res.status(200).json({
       success: true,

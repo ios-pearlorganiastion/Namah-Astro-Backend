@@ -230,6 +230,19 @@ const partnerSchema = new mongoose.Schema(
         ],
       },
     ],
+    approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    approvedAt: { type: Date, default: null },
+    rejectionReason: { type: String, default: null },
+    approvalHistory: [
+      {
+        _id: false,
+        status: String,
+        by: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        at: { type: Date, default: Date.now },
+        note: String,
+      },
+    ],
+    pendingChanges: { type: mongoose.Schema.Types.Mixed, default: null },
     ritualEarningsHistory: [
       {
         userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
