@@ -11,7 +11,14 @@ const ACTIONS = [
     'partner_document_review',
     'profile_change_review',
     'commission_rule_change',
-    'commission_mode_change'
+    'commission_mode_change',
+    'payout_settings_change',
+    'payout_run_create',
+    'payout_run_approve',
+    'payout_run_cancel',
+    'payout_item_update',
+    'payout_export',
+    'partner_tax_update'
 ];
 
 const adminAuditLogSchema = new mongoose.Schema({

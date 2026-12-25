@@ -51,6 +51,7 @@ app.use("/api/partner", partnerAuthRoutes);
 app.use("/api/partner", partnerAvailabilityRoutes);
 app.use("/api/partner/earnings", partnerEarningsRoutes);
 app.use("/api/partner/bank-account", partnerBankRoutes);
+app.use("/api/partner/payouts", require("./routes/PatnerRoutes/partnerPayoutRoutes"));
 
 app.use("/api/pandit", panditAuthRoutes);
 app.use("/api/pandit", panditWalletRoutes); 
@@ -111,6 +112,7 @@ app.use("/api/admin/gurus", require("./routes/AdminRoutes/adminGuruRoutes"));
 app.use("/api/admin/team", require("./routes/AdminRoutes/adminTeamRoutes"));
 app.use("/api/admin/commission-engine", require("./routes/AdminRoutes/commissionEngineRoutes"));
 app.use("/api/admin/earnings", require("./routes/AdminRoutes/earningsDashboardRoutes"));
+app.use("/api/admin/payouts", require("./routes/AdminRoutes/payoutRoutes"));
 app.use("/api/admin/partner-review", require("./routes/AdminRoutes/partnerReviewRoutes"));
 app.use("/api/guest", require("./routes/GuestRoutes/guestRoutes"));
 const liveScheduleRoutes = require("./routes/agora/liveScheduleRoutes");
