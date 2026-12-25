@@ -4,6 +4,12 @@ const { verifyToken, isPartner } = require("../../middleware/auth");
 const mongoose = require("mongoose");
 const SessionRequest = require("../../models/SessionRequest/SessionRequest");
 const Booking = require("../../models/Booking/Booking");
+const {
+  getLiveCommissionTotals,
+  getLiveCommissionByBucket,
+  getLiveLedgerBySource,
+  applyLedgerRow,
+} = require("../../services/commission/earningsAdjustment");
 
 const getChatSessionModel = () => mongoose.models.ChatSession || mongoose.model('ChatSession', new mongoose.Schema({
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -218,6 +224,17 @@ const getPartnerEarningsSummary = async (req, res) => {
       monthly: combineFacets('monthly'),
     }];
 
+    const commissionTotals = await getLiveCommissionTotals(partnerObjId, {
+      startOfToday,
+      endOfToday,
+      startOfWeek,
+      endOfWeek,
+      startOfMonth,
+      endOfMonth,
+    });
+    const netOf = (item, key) =>
+      item ? { ...item, totalEarnings: (item.totalEarnings || 0) - (commissionTotals[key] || 0) } : item;
+
     const formatData = (item) => ({
       totalEarnings: Math.round((item?.totalEarnings || 0) * 100) / 100,
       totalSessions: item?.totalSessions || 0,
@@ -227,10 +244,10 @@ const getPartnerEarningsSummary = async (req, res) => {
     return res.status(200).json({
       success: true,
       data: {
-        lifetime: formatData(summary[0]?.lifetime[0]),
-        today: formatData(summary[0]?.today[0]),
-        thisWeek: formatData(summary[0]?.weekly[0]),
-        thisMonth: formatData(summary[0]?.monthly[0]),
+        lifetime: formatData(netOf(summary[0]?.lifetime[0], "lifetime")),
+        today: formatData(netOf(summary[0]?.today[0], "today")),
+        thisWeek: formatData(netOf(summary[0]?.weekly[0], "weekly")),
+        thisMonth: formatData(netOf(summary[0]?.monthly[0], "monthly")),
       },
     });
   } catch (error) {
@@ -337,6 +354,12 @@ const getPartnerEarningsGraph = async (req, res) => {
 
       analytics = Array.from(analyticsMap.values());
     }
+
+    const commissionByBucket = await getLiveCommissionByBucket(partnerObjId, groupFormat, type);
+    analytics = analytics.map(item => ({
+      ...item,
+      earnings: (item.earnings || 0) - (commissionByBucket.get(item._id) || 0),
+    }));
 
     const formattedAnalytics = analytics.map(item => ({
       period: item._id,
@@ -505,7 +528,15 @@ const getCallWiseEarnings = async (req, res) => {
       };
     });
 
-    let allInteractions = [...formattedSessionCalls, ...formattedChatCalls];
+    const ledgerRows = await getLiveLedgerBySource(
+      partnerObjId,
+      formattedSessionCalls.map((call) => call.sessionId)
+    );
+    const netSessionCalls = formattedSessionCalls.map((call) =>
+      applyLedgerRow(call, ledgerRows.get(String(call.sessionId)))
+    );
+
+    let allInteractions = [...netSessionCalls, ...formattedChatCalls];
     allInteractions.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
     const total = allInteractions.length;
@@ -556,6 +587,7 @@ const getCallEarningById = async (req, res) => {
       .lean();
 
     if (call) {
+      const detailLedger = await getLiveLedgerBySource(partnerObjId, [call._id]);
       const durationSeconds = Number(call.durationInSeconds) || 0;
       const minutes = durationSeconds > 0 ? Math.ceil(durationSeconds / 60) : Number(call.durationMinutes) || 0;
       const rate = Number(call.ratePerMin) || 10;
@@ -563,7 +595,7 @@ const getCallEarningById = async (req, res) => {
 
       return res.status(200).json({
         success: true,
-        data: {
+        data: applyLedgerRow({
           sessionId: call._id,
           sessionType: call.type || 'call',
           ratePerMin: rate,
@@ -583,7 +615,7 @@ const getCallEarningById = async (req, res) => {
                 profilePic: call.user.profilePic || null,
               }
             : null,
-        },
+        }, detailLedger.get(String(call._id))),
       });
     }
 
