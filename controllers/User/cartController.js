@@ -118,6 +118,20 @@ exports.getCart = async (req, res) => {
             });
         }
 
+        const validItems = cart.items.filter((item) => item && item.product);
+        if (validItems.length !== cart.items.length) {
+            cart.items = validItems;
+            cart.totalItems = cart.items.reduce(
+                (sum, item) => sum + item.quantity,
+                0
+            );
+            cart.totalAmount = cart.items.reduce(
+                (sum, item) => sum + item.quantity * item.price,
+                0
+            );
+            await cart.save();
+        }
+
         return res.status(200).json({
             success: true,
             data: cart,
@@ -250,6 +264,22 @@ exports.removeCartItem = async (req, res) => {
         );
 
         await cart.save();
+
+        await cart.populate("items.product");
+
+        const validItems = cart.items.filter((item) => item && item.product);
+        if (validItems.length !== cart.items.length) {
+            cart.items = validItems;
+            cart.totalItems = cart.items.reduce(
+                (sum, item) => sum + item.quantity,
+                0
+            );
+            cart.totalAmount = cart.items.reduce(
+                (sum, item) => sum + item.quantity * item.price,
+                0
+            );
+            await cart.save();
+        }
 
         return res.status(200).json({
             success: true,
