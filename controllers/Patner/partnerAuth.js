@@ -13,6 +13,8 @@ const {
 const { getJwtSecret, isDevLoginEnabled } = require("../../config/security");
 const { publicVisibleFilter, PRIVATE_PARTNER_FIELDS } = require("../../utils/partnerVisibility");
 const { stageProfileChanges } = require("../../services/partnerReviewService");
+const roleGuard = require("../../utils/roleGuard");
+const Pandit = require("../../models/Pandit/Pandit");
 
 const uploadToCloudinary = async (filePath, folder) => {
   try {
@@ -48,6 +50,7 @@ const verifyOtp = async (req, res) => {
       mobile: bodyMobile,
       role,
       firebaseUid: bodyUid,
+      kind: bodyKind,
     } = req.body;
     let mobile;
     let firebaseUid = bodyUid;
@@ -68,6 +71,15 @@ const verifyOtp = async (req, res) => {
     }
 
     let partner = await Partner.findOne({ mobile });
+
+    const requestedKind = roleGuard.normalizeKind(bodyKind);
+    if (partner && partner.isProfileComplete && requestedKind && partner.kind && partner.kind !== requestedKind) {
+      return roleGuard.sendRoleMismatch(res, partner.kind);
+    }
+    if ((!partner || !partner.isProfileComplete) && (await roleGuard.findCompletedPandit(Pandit, mobile))) {
+      return roleGuard.sendRoleMismatch(res, "pandit");
+    }
+
     const assignedRole = partner ? partner.role : "partner";
 
     if (!partner) {
@@ -109,6 +121,7 @@ const verifyOtp = async (req, res) => {
         id: partner._id,
         mobile: partner.mobile,
         role: partner.role,
+        kind: partner.kind || "astrologer",
         isProfileComplete: partner.isProfileComplete,
         profileApprovalStatus: partner.profileApprovalStatus,
         isActive: partner.isActive,

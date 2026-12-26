@@ -118,6 +118,7 @@ app.use("/api/guest", require("./routes/GuestRoutes/guestRoutes"));
 const liveScheduleRoutes = require("./routes/agora/liveScheduleRoutes");
 app.use("/api/partner/live-schedule", liveScheduleRoutes.partnerRouter);
 app.use("/api/user/live-schedule", liveScheduleRoutes.userRouter);
+app.use("/.well-known", require("./routes/wellKnownRoutes"));
 app.use("/l", liveScheduleRoutes.shareRouter);
 require("./services/liveScheduleJob").start();
 

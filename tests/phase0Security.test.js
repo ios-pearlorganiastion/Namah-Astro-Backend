@@ -72,6 +72,7 @@ const withEnv = async (vars, fn) => {
 
 const partnerAuthStubs = (Partner, claims) => ({
     'models/Partner/Partner': Partner,
+    'models/Pandit/Pandit': { findOne: () => chain(null) },
     'models/User': {},
     'models/Booking/Booking': {},
     'config/cloudinary': { uploader: {} },
@@ -145,6 +146,7 @@ test('user and pandit logins reject mobile-only requests', async () => {
 
     const panditCtl = loadFresh('controllers/Pandit/panditAuthController.js', {
         'models/Pandit/Pandit': Pandit,
+        'models/Partner/Partner': {},
         'config/firebase': firebaseStub({}),
         'config/cloudinary': { uploader: {} }
     });

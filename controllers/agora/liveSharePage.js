@@ -61,6 +61,7 @@ h1{font-size:22px;margin:14px 0 6px}
 .when{font-weight:600;margin:0 0 16px}
 .desc{color:#4a4560;line-height:1.5;margin:0 0 20px}
 .btn{display:block;text-align:center;background:#e8b94a;color:#2a1a00;text-decoration:none;font-weight:700;border-radius:12px;padding:13px;margin-top:10px}
+body .btn.app{background:#4b0082;color:#fff}
 .hint{font-size:13px;color:#7a7390;margin-top:16px;text-align:center}
 </style>
 </head>
@@ -71,7 +72,7 @@ h1{font-size:22px;margin:14px 0 6px}
 <p class="host">${escapeHtml(host)}</p>
 ${when ? `<p class="when">${escapeHtml(when)}</p>` : ''}
 ${description ? `<p class="desc">${escapeHtml(description)}</p>` : ''}
-${links.map((l) => `<a class="btn" href="${escapeHtml(l.href)}" rel="noopener">${escapeHtml(l.label)}</a>`).join('\n')}
+${links.map((l) => `<a class="btn${l.primary ? ' app' : ''}" href="${escapeHtml(l.href)}" rel="noopener">${escapeHtml(l.label)}</a>`).join('\n')}
 <p class="hint">Open the Namah Astro app and find this live under Upcoming Lives.</p>
 </main>
 </body>
@@ -98,6 +99,33 @@ const storeLinks = () => {
     return links;
 };
 
+const APP_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]*$/;
+
+const openInAppLink = (req, id) => {
+    const scheme = String(process.env.APP_SCHEME || '').trim().toLowerCase();
+    if (!APP_SCHEME_PATTERN.test(scheme)) return null;
+
+    const userAgent = String(req.get('user-agent') || '');
+    const label = 'Open in Namah Astro app';
+    const fallback = safeHttps(process.env.PLAY_STORE_URL);
+    const androidPackage = String(process.env.ANDROID_PACKAGE || '').trim();
+
+    if (/android/i.test(userAgent) && /^[A-Za-z0-9_.]+$/.test(androidPackage)) {
+        const fallbackPart = fallback ? `;S.browser_fallback_url=${encodeURIComponent(fallback)}` : '';
+        return {
+            href: `intent://live/${id}#Intent;scheme=${scheme};package=${androidPackage}${fallbackPart};end`,
+            label,
+            primary: true
+        };
+    }
+
+    if (/iphone|ipad|ipod/i.test(userAgent)) {
+        return { href: `${scheme}://live/${id}`, label, primary: true };
+    }
+
+    return null;
+};
+
 exports.sharePage = async (req, res) => {
     const notFound = () =>
         send(res, 404, render({
@@ -119,6 +147,7 @@ exports.sharePage = async (req, res) => {
             .lean();
         if (!doc) return notFound();
 
+        const appLink = openInAppLink(req, String(doc._id));
         const host = (doc.partnerId && doc.partnerId.fullName) || 'Namah Astro';
         const description = doc.description || `Join ${host} live on Namah Astro.`;
         send(res, 200, render({
@@ -129,7 +158,7 @@ exports.sharePage = async (req, res) => {
             host: `with ${host}`,
             when: formatFull(doc.scheduledAt),
             statusText: STATUS_TEXT[doc.status] || 'Live',
-            links: storeLinks(),
+            links: appLink ? [appLink, ...storeLinks()] : storeLinks(),
             canonical: process.env.PUBLIC_WEB_URL ? `${process.env.PUBLIC_WEB_URL.replace(/\/+$/, '')}/l/${doc._id}` : ''
         }));
     } catch (error) {

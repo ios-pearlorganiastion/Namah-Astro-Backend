@@ -28,6 +28,8 @@ const cleanUploadedFiles = (files) => {
 };
 
 const { isDevLoginEnabled } = require('../../config/security');
+const roleGuard = require('../../utils/roleGuard');
+const Partner = require('../../models/Partner/Partner');
 
 const verifyOtp = async (req, res) => {
     try {
@@ -46,6 +48,13 @@ const verifyOtp = async (req, res) => {
         }
 
         let pandit = await Pandit.findOne({ mobile });
+
+        if (!pandit || !pandit.isProfileComplete) {
+            const ownerPartner = await roleGuard.findCompletedPartner(Partner, mobile);
+            if (ownerPartner) {
+                return roleGuard.sendRoleMismatch(res, ownerPartner.kind || 'astrologer');
+            }
+        }
 
         if (!pandit) {
             pandit = await Pandit.create({
