@@ -16,7 +16,9 @@ Before testing in Postman or Flutter:
 
 1. **Admin Commission Mode must be `live`** (in `shadow` mode partners still receive 100%).
    - Check: `GET /api/admin/commission-engine/mode`
-   - Update (Super Admin only): `PUT /api/admin/commission-engine/mode` with `{ "mode": "live" }`
+   - Update (Super Admin only): `PUT /api/admin/commission-engine/mode` with `{ "engineMode": "live", "confirm": true }`
+     - Returns `400` if `confirm: true` is missing when switching to `"live"`.
+     - Returns `409` if `COMMISSION_ENGINE_MODE` is set in the server `.env` (env overrides the panel).
 2. **Ensure `COMMISSION_ENGINE_MODE` is NOT overriding the dashboard** in Render/server `.env` (if set to `shadow` or `off`, it overrides the Admin Panel).
 3. **Create an active rule** (for example, global or `serviceType: "chat"` with `percentage: 50`).
 4. **Run the diagnostic script** against your database after deploy:
@@ -81,11 +83,11 @@ For chat sessions settled with commission > 0, each item now returns:
 ### D. Admin Commission Engine Endpoints
 All endpoints under `/api/admin/commission-engine`:
 - `GET /mode` (Finance / Admin) — view current engine mode.
-- `PUT /mode` (Super Admin only) — switch between `shadow`, `live`, `off`.
+- `PUT /mode` (Super Admin only) — switch between `shadow`, `live`, `off` with `{ "engineMode": "live", "confirm": true }` (returns `409` if `COMMISSION_ENGINE_MODE` is set in `.env`).
 - `GET /rules` (Finance / Admin) — list rules.
 - `POST /rules` (Finance / Admin) — create/save a rule.
 - `PATCH /rules/:id/deactivate` (Finance / Admin) — deactivate a rule.
-- `GET /preview?partnerId=&serviceType=&amount=` (Finance / Admin) — preview split without writing.
+- `GET /preview?partnerId=&serviceType=&gross=` (Finance / Admin) — preview split without writing.
 - `GET /ledger?limit=20` (Finance / Admin) — inspect settled ledger rows including `sourceType: "chat_session"` and `adminCredited`.
 
 ---

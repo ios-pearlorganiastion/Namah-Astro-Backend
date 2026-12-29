@@ -1,0 +1,259 @@
+{
+  "info": {
+    "name": "Namah Astro - Commission Fix (Phase 5)",
+    "description": "Postman collection for verifying Phase 5 commission settlement on wallet end-chat, admin wallet crediting, partner net earnings, and admin commission engine controls.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://namah-astro-backend.onrender.com" },
+    { "key": "adminToken", "value": "" },
+    { "key": "superAdminToken", "value": "" },
+    { "key": "userToken", "value": "" },
+    { "key": "partnerToken", "value": "" },
+    { "key": "partnerId", "value": "" },
+    { "key": "chatId", "value": "" },
+    { "key": "sessionId", "value": "" },
+    { "key": "ruleId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Admin - Commission Engine",
+      "item": [
+        {
+          "name": "Get Engine Mode",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/commission-engine/mode",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "commission-engine", "mode"]
+            }
+          }
+        },
+        {
+          "name": "Set Engine Mode (Live - Super Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{superAdminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"engineMode\": \"live\",\n  \"confirm\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/commission-engine/mode",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "commission-engine", "mode"]
+            }
+          }
+        },
+        {
+          "name": "List Commission Rules",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/commission-engine/rules",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "commission-engine", "rules"]
+            }
+          }
+        },
+        {
+          "name": "Create Chat Commission Rule (50%)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceType\": \"chat\",\n  \"percentage\": 50,\n  \"note\": \"Phase 5 chat commission rule\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/commission-engine/rules",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "commission-engine", "rules"]
+            }
+          }
+        },
+        {
+          "name": "Deactivate Rule",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/commission-engine/rules/{{ruleId}}/deactivate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "commission-engine", "rules", "{{ruleId}}", "deactivate"]
+            }
+          }
+        },
+        {
+          "name": "Preview Split",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/commission-engine/preview?partnerId={{partnerId}}&serviceType=chat&gross=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "commission-engine", "preview"],
+              "query": [
+                { "key": "partnerId", "value": "{{partnerId}}" },
+                { "key": "serviceType", "value": "chat" },
+                { "key": "gross", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Earnings Ledger",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/commission-engine/ledger?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "commission-engine", "ledger"],
+              "query": [
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. User - Wallet Chat Settlement",
+      "item": [
+        {
+          "name": "Get User Wallet Balance",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/wallet/balance",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "wallet", "balance"]
+            }
+          }
+        },
+        {
+          "name": "Start Wallet Chat",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"partnerId\": \"{{partnerId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/wallet/start-chat",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "wallet", "start-chat"]
+            }
+          }
+        },
+        {
+          "name": "End Wallet Chat (Settles Commission)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chatId\": \"{{chatId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/wallet/end-chat",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "wallet", "end-chat"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Partner - Net Earnings",
+      "item": [
+        {
+          "name": "Get Partner Earnings Summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{partnerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/partner/earnings/summary",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "partner", "earnings", "summary"]
+            }
+          }
+        },
+        {
+          "name": "Get Partner Earnings Analytics (Graph)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{partnerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/partner/earnings/analytics",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "partner", "earnings", "analytics"]
+            }
+          }
+        },
+        {
+          "name": "Get Call & Chat Earnings List",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{partnerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/partner/earnings/calls",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "partner", "earnings", "calls"]
+            }
+          }
+        },
+        {
+          "name": "Get Earning Detail by Session ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{partnerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/partner/earnings/calls/{{sessionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "partner", "earnings", "calls", "{{sessionId}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
