@@ -19,7 +19,7 @@ router.post(
 router.get(
     "/list",
     verifyToken,
-    // isAdmin,
+    isAdmin,
     couponController.getAllCoupons
 );
 

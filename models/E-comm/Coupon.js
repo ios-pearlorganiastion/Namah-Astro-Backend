@@ -52,6 +52,27 @@ const couponSchema = new mongoose.Schema(
             default: 0,
         },
 
+        perUserLimit: {
+            type: Number,
+            default: 0,
+            min: 0,
+        },
+
+        newUsersOnly: {
+            type: Boolean,
+            default: false,
+        },
+
+        applicableCategories: {
+            type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Category" }],
+            default: [],
+        },
+
+        isPublic: {
+            type: Boolean,
+            default: true,
+        },
+
         startDate: {
             type: Date,
             required: true,

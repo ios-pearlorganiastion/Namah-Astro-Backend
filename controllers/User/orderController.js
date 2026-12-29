@@ -1,6 +1,6 @@
 const Cart = require("../../models/E-comm/Cart");
 const Product = require("../../models/E-comm/Product");
-const Coupon = require("../../models/E-comm/Coupon");
+const couponEngine = require("../../services/couponEngine");
 const Order = require("../../models/E-comm/Order");
 const Transaction = require("../../models/Transaction/Transaction");
 const PDFDocument = require("pdfkit");
@@ -112,62 +112,28 @@ exports.createOrder = async (req, res) => {
 
         if (couponCode) {
 
-            coupon = await Coupon.findOne({
-                code: couponCode.toUpperCase(),
-                isActive: true
+            const couponResult = await couponEngine.evaluateByCode(couponCode, {
+                userId,
+                lines: cart.items.map((item) => ({
+                    productId: item.product._id,
+                    category: item.product.category,
+                    price:
+                        item.product.salePrice && item.product.salePrice > 0
+                            ? item.product.salePrice
+                            : item.product.price,
+                    quantity: item.quantity
+                }))
             });
 
-            if (!coupon) {
+            if (!couponResult.eligible) {
                 return res.status(400).json({
                     success: false,
-                    message: "Invalid coupon."
+                    message: couponResult.reason
                 });
             }
 
-            const today = new Date();
-
-            if (
-                today < coupon.startDate ||
-                today > coupon.endDate
-            ) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Coupon expired."
-                });
-            }
-
-            if (
-                coupon.usageLimit > 0 &&
-                coupon.usedCount >= coupon.usageLimit
-            ) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Coupon usage limit exceeded."
-                });
-            }
-
-            if (subtotal < coupon.minimumOrderAmount) {
-                return res.status(400).json({
-                    success: false,
-                    message: `Minimum order amount should be ₹${coupon.minimumOrderAmount}.`
-                });
-            }
-
-            if (coupon.discountType === "PERCENTAGE") {
-
-                discount =
-                    (subtotal * coupon.discountValue) / 100;
-
-                if (
-                    coupon.maximumDiscount > 0 &&
-                    discount > coupon.maximumDiscount
-                ) {
-                    discount = coupon.maximumDiscount;
-                }
-
-            } else {
-                discount = coupon.discountValue;
-            }
+            coupon = couponResult.coupon;
+            discount = couponResult.discount;
         }
 
         // Charges
@@ -293,8 +259,7 @@ exports.createOrder = async (req, res) => {
         // Update Coupon Usage
         if (coupon) {
 
-            coupon.usedCount += 1;
-            await coupon.save();
+            await couponEngine.consumeUsage(coupon);
 
         }
 

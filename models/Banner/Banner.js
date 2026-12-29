@@ -1,10 +1,35 @@
 const mongoose = require("mongoose");
 
+const BANNER_SCREENS = [
+  "shop",
+  "cart",
+  "experts",
+  "pooja",
+  "wallet",
+  "kundli",
+  "matching",
+  "horoscope",
+  "live",
+  "orders"
+];
+
 const bannerSchema = new mongoose.Schema(
   {
     title: {
       type: String,
       trim: true
+    },
+
+    subtitle: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+
+    buttonText: {
+      type: String,
+      trim: true,
+      default: ""
     },
 
     image: {
@@ -30,7 +55,7 @@ const bannerSchema = new mongoose.Schema(
 
     redirectType: {
       type: String,
-      enum: ["none", "product", "category", "url"],
+      enum: ["none", "product", "category", "url", "coupon", "screen"],
       default: "none"
     },
 
@@ -44,6 +69,40 @@ const bannerSchema = new mongoose.Schema(
       default: null
     },
 
+    screen: {
+      type: String,
+      enum: [...BANNER_SCREENS, null],
+      default: null
+    },
+
+    couponKind: {
+      type: String,
+      enum: ["shop", "consultation", null],
+      default: null
+    },
+
+    couponCode: {
+      type: String,
+      uppercase: true,
+      trim: true,
+      default: null
+    },
+
+    priority: {
+      type: Number,
+      default: 0
+    },
+
+    startsAt: {
+      type: Date,
+      default: null
+    },
+
+    endsAt: {
+      type: Date,
+      default: null
+    },
+
     isActive: {
       type: Boolean,
       default: true
@@ -54,4 +113,7 @@ const bannerSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model("Banner", bannerSchema);
+const Banner = mongoose.model("Banner", bannerSchema);
+
+module.exports = Banner;
+module.exports.BANNER_SCREENS = BANNER_SCREENS;

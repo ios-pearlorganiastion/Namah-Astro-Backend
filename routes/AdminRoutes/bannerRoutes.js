@@ -8,7 +8,8 @@ const {
     getBannerById,
     updateBanner,
     toggleBannerStatus,
-    deleteBanner
+    deleteBanner,
+    listCouponOptions
 } = require("../../controllers/admin/bannerController");
 
 const upload = require('../../middleware/upload');
@@ -24,6 +25,7 @@ router.post(
 
 router.get("/", verifyToken, isAdmin, getAllBanners);
 router.get("/active", getActiveBanners);
+router.get("/coupon-options", verifyToken, isAdmin, listCouponOptions);
 router.get("/:id", getBannerById);
 
 router.put(
@@ -35,6 +37,7 @@ router.put(
 );
 
 router.patch("/:id/toggle-status", verifyToken, isAdmin, toggleBannerStatus);
+router.patch("/:id/status", verifyToken, isAdmin, toggleBannerStatus);
 router.delete("/:id", verifyToken, isAdmin, deleteBanner);
 
 module.exports = router;
