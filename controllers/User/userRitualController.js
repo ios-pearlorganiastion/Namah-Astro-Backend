@@ -11,28 +11,45 @@ const { sendBookingConfirmedEvent } = require('../../services/bookingEventsServi
 const razorpayInstance = require('../../config/razorpay');
 const { isValidSignature, verifyCapturedPayment } = require('../../utils/razorpayPayment');
 
-const getRituals = async (req, res) => {
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const buildRitualFilter = (query) => {
+    const filter = { isLive: true };
+    const term = String(query.search || query.q || '').trim();
+    if (term) filter.title = { $regex: escapeRegex(term), $options: 'i' };
+    const category = String(query.category || '').trim();
+    if (category) filter.category = { $regex: `^${escapeRegex(category)}$`, $options: 'i' };
+    return filter;
+};
+
+const listRituals = async (req, res) => {
     try {
-        const rituals = await Ritual.find({ isLive: true });
-        return res.status(200).json({ success: true, data: rituals });
+        const filter = buildRitualFilter(req.query);
+        const paged = req.query.page !== undefined || req.query.limit !== undefined;
+        if (!paged) {
+            const rituals = await Ritual.find(filter);
+            return res.status(200).json({ success: true, data: rituals });
+        }
+        const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 12));
+        const [totalItems, rituals] = await Promise.all([
+            Ritual.countDocuments(filter),
+            Ritual.find(filter).sort({ createdAt: 1, _id: 1 }).skip((page - 1) * limit).limit(limit)
+        ]);
+        const totalPages = Math.ceil(totalItems / limit);
+        return res.status(200).json({
+            success: true,
+            data: rituals,
+            pagination: { currentPage: page, totalPages, totalItems, limit, hasNextPage: page < totalPages }
+        });
     } catch (error) {
         return res.status(500).json({ success: false, message: error.message });
     }
 };
 
-const searchRituals = async (req, res) => {
-    try {
-        const { search } = req.query;
-        let query = { isLive: true };
-        if (search) {
-            query.title = { $regex: search, $options: 'i' };
-        }
-        const rituals = await Ritual.find(query);
-        return res.status(200).json({ success: true, data: rituals });
-    } catch (error) {
-        return res.status(500).json({ success: false, message: error.message });
-    }
-};
+const getRituals = listRituals;
+
+const searchRituals = listRituals;
 
 const getRitualById = async (req, res) => {
     try {

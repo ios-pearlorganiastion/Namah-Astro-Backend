@@ -1,5 +1,6 @@
 const EarningLedger = require('../../models/Commission/EarningLedger');
 const Partner = require('../../models/Partner/Partner');
+const User = require('../../models/User');
 const { getEngineMode, resolveRule, computeSplit, toPaise } = require('./commissionService');
 
 const SERVICE_BY_BOOKING_MODE = { Chat: 'chat', 'Voice Call': 'call', 'Video Call': 'video' };
@@ -19,6 +20,18 @@ const legacyResult = (gross, legacyPartnerAmount) => {
     };
 };
 
+const creditAdminWallet = async (rupees, session) => {
+    if (!(rupees > 0)) return false;
+    const options = { sort: { createdAt: 1 }, new: true };
+    if (session) options.session = session;
+    const admin = await User.findOneAndUpdate({ role: 'admin' }, { $inc: { walletBalance: rupees } }, options);
+    if (!admin) {
+        console.error('Commission: no admin user found, admin share was recorded in the ledger only.');
+        return false;
+    }
+    return true;
+};
+
 const settleService = async ({
     sourceType,
     sourceId,
@@ -28,6 +41,7 @@ const settleService = async ({
     grossAmount,
     legacyPartnerAmount,
     partnerKind = null,
+    creditAdmin = true,
     session = null
 }) => {
     const gross = Number(grossAmount) || 0;
@@ -93,6 +107,26 @@ const settleService = async ({
         }
 
         if (mode === 'shadow') return { ...legacyResult(gross, legacyPartner), mode, alreadySettled: false };
+
+        if (creditAdmin && adminPaise > 0) {
+            let credited = false;
+            if (useSession) {
+                credited = await creditAdminWallet(fromPaise(adminPaise), session);
+            } else {
+                try {
+                    credited = await creditAdminWallet(fromPaise(adminPaise), null);
+                } catch (error) {
+                    console.error('Admin commission credit failed:', error.message);
+                }
+            }
+            if (credited) {
+                await EarningLedger.updateOne(
+                    { sourceType, sourceId },
+                    { $set: { adminCredited: true } },
+                    useSession ? { session } : undefined
+                );
+            }
+        }
 
         return {
             partnerAmount: fromPaise(partnerPaise),

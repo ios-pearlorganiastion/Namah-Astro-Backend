@@ -92,6 +92,7 @@ exports.exotelWebhook = async (req, res) => {
                     : serviceTypeFromBookingMode(booking.mode),
                 grossAmount: finalCost,
                 legacyPartnerAmount: legacyEarning,
+                creditAdmin: false,
                 session
             });
             aComm = split.adminAmount;

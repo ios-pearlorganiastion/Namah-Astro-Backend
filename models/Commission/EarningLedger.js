@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 const earningLedgerSchema = new mongoose.Schema({
-    sourceType: { type: String, enum: ['session', 'booking', 'gift'], required: true },
+    sourceType: { type: String, enum: ['session', 'booking', 'gift', 'chat_session'], required: true },
     sourceId: { type: mongoose.Schema.Types.ObjectId, required: true },
     partnerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Partner', required: true, index: true },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
@@ -14,6 +14,7 @@ const earningLedgerSchema = new mongoose.Schema({
     legacyPartnerPaise: { type: Number, default: null },
     ruleId: { type: mongoose.Schema.Types.ObjectId, ref: 'CommissionRule', default: null },
     ruleMissing: { type: Boolean, default: false },
+    adminCredited: { type: Boolean, default: false },
     mode: { type: String, enum: ['shadow', 'live', 'legacy'], required: true },
     status: { type: String, enum: ['settled', 'reversed'], default: 'settled' },
     settledAt: { type: Date, default: Date.now }

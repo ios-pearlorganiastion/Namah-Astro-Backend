@@ -30,6 +30,15 @@ const chatSessionSchema = new mongoose.Schema({
         type: Number,
         default: 0
     },
+    partnerAmount: {
+        type: Number
+    },
+    commissionAmount: {
+        type: Number
+    },
+    commissionPercent: {
+        type: Number
+    },
     status: {
         type: String,
         enum: ['active', 'completed', 'cancelled'],

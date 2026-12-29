@@ -19,6 +19,9 @@ const getChatSessionModel = () => mongoose.models.ChatSession || mongoose.model(
     endTime: { type: Date },
     totalMinutes: { type: Number, default: 0 },
     totalAmount: { type: Number, default: 0 },
+    partnerAmount: { type: Number },
+    commissionAmount: { type: Number },
+    commissionPercent: { type: Number },
     status: { type: String, enum: ['active', 'completed', 'cancelled'], default: 'active' }
 }, { timestamps: true }));
 
@@ -152,7 +155,7 @@ const getPartnerEarningsSummary = async (req, res) => {
       },
       {
         $project: {
-          totalAmount: { $toDouble: { $ifNull: ["$totalAmount", 0] } },
+          totalAmount: { $toDouble: { $ifNull: ["$partnerAmount", { $ifNull: ["$totalAmount", 0] }] } },
           durationInSeconds: { $multiply: [{ $toDouble: { $ifNull: ["$totalMinutes", 0] } }, 60] },
           createdAt: 1,
         },
@@ -332,7 +335,7 @@ const getPartnerEarningsGraph = async (req, res) => {
             _id: {
               $dateToString: { format: groupFormat, date: "$createdAt" },
             },
-            earnings: { $sum: { $toDouble: { $ifNull: ["$totalAmount", 0] } } },
+            earnings: { $sum: { $toDouble: { $ifNull: ["$partnerAmount", { $ifNull: ["$totalAmount", 0] }] } } },
             sessionsCount: { $sum: 1 },
             totalSeconds: { $sum: { $multiply: [{ $toDouble: { $ifNull: ["$totalMinutes", 0] } }, 60] } },
           },
@@ -503,7 +506,9 @@ const getCallWiseEarnings = async (req, res) => {
       const minutes = Number(chat.totalMinutes) || 1;
       const durationSeconds = minutes * 60;
       const rate = Number(chat.ratePerMinute) || 5;
-      const amount = Number(chat.totalAmount) || (minutes * rate);
+      const grossAmount = Number(chat.totalAmount) || (minutes * rate);
+      const hasNet = chat.partnerAmount !== undefined && chat.partnerAmount !== null;
+      const amount = hasNet ? Number(chat.partnerAmount) : grossAmount;
       const user = chat.userId;
 
       return {
@@ -513,6 +518,9 @@ const getCallWiseEarnings = async (req, res) => {
         durationInSeconds: durationSeconds,
         durationMinutes: minutes,
         earnedAmount: amount,
+        ...(hasNet && Number(chat.commissionAmount) > 0
+          ? { grossAmount, commissionPercent: chat.commissionPercent, commissionAmount: chat.commissionAmount }
+          : {}),
         status: chat.status,
         startTime: chat.startTime || chat.createdAt,
         endTime: chat.endTime || chat.updatedAt,
@@ -632,7 +640,9 @@ const getCallEarningById = async (req, res) => {
         const minutes = Number(chat.totalMinutes) || 1;
         const durationSeconds = minutes * 60;
         const rate = Number(chat.ratePerMinute) || 5;
-        const amount = Number(chat.totalAmount) || (minutes * rate);
+        const grossAmount = Number(chat.totalAmount) || (minutes * rate);
+        const hasNet = chat.partnerAmount !== undefined && chat.partnerAmount !== null;
+        const amount = hasNet ? Number(chat.partnerAmount) : grossAmount;
         const user = chat.userId;
 
         return res.status(200).json({
@@ -644,6 +654,9 @@ const getCallEarningById = async (req, res) => {
             durationInSeconds: durationSeconds,
             billedMinutes: minutes,
             earnedAmount: amount,
+            ...(hasNet && Number(chat.commissionAmount) > 0
+              ? { grossAmount, commissionPercent: chat.commissionPercent, commissionAmount: chat.commissionAmount }
+              : {}),
             status: chat.status,
             startTime: chat.startTime || chat.createdAt,
             endTime: chat.endTime || chat.updatedAt,

@@ -87,6 +87,11 @@ const stubLedger = () => {
             model.createOptions.push(options || null);
             rows.push({ _id: `l${rows.length}`, ...doc });
             return [doc];
+        },
+        updateOne: async (query, update) => {
+            const row = rows.find((r) => r.sourceType === query.sourceType && String(r.sourceId) === String(query.sourceId));
+            if (row) Object.assign(row, update.$set);
+            return { modifiedCount: row ? 1 : 0 };
         }
     };
     return model;
@@ -96,7 +101,8 @@ const engineStubs = (ledger, rules, partnerKind = 'astrologer') => ({
     'models/Commission/EarningLedger': ledger,
     'models/Commission/CommissionRule': { find: () => chain(rules) },
     'models/Commission/CommissionSettings': { findOne: () => chain(null) },
-    'models/Partner/Partner': { findById: () => chain({ kind: partnerKind }) }
+    'models/Partner/Partner': { findById: () => chain({ kind: partnerKind }) },
+    'models/User': { findOneAndUpdate: async () => ({ walletBalance: 0 }) }
 });
 
 const loadEngine = (ledger, rules, partnerKind) => {

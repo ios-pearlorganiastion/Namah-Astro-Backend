@@ -7,6 +7,7 @@ const mongoose = require('mongoose');
 const admin = require('../../config/firebase');
 const { isValidSignature, verifyCapturedPayment } = require('../../utils/razorpayPayment');
 const { sendCrmEvent } = require('../../services/bookingEventsService');
+const { settleService } = require('../../services/commission/settlementService');
 
 const chatSessionSchema = new mongoose.Schema({
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -16,6 +17,9 @@ const chatSessionSchema = new mongoose.Schema({
     endTime: { type: Date },
     totalMinutes: { type: Number, default: 0 },
     totalAmount: { type: Number, default: 0 },
+    partnerAmount: { type: Number },
+    commissionAmount: { type: Number },
+    commissionPercent: { type: Number },
     status: { type: String, enum: ['active', 'completed', 'cancelled'], default: 'active' }
 }, { timestamps: true });
 
@@ -312,8 +316,17 @@ const endChat = async (req, res) => {
             totalDeduct = user.walletBalance > 0 ? user.walletBalance : 0;
         }
 
+        const split = await settleService({
+            sourceType: 'chat_session',
+            sourceId: chat._id,
+            partnerId: partner._id,
+            userId: user._id,
+            serviceType: 'chat',
+            grossAmount: totalDeduct,
+            session
+        });
         user.walletBalance -= totalDeduct;
-        partner.walletBalance = (partner.walletBalance || 0) + totalDeduct;
+        partner.walletBalance = (partner.walletBalance || 0) + split.partnerAmount;
         partner.isBusy = false; 
 
         await user.save({ session });
@@ -322,6 +335,9 @@ const endChat = async (req, res) => {
         chat.endTime = endTime;
         chat.totalMinutes = billedMinutes;
         chat.totalAmount = totalDeduct;
+        chat.partnerAmount = split.partnerAmount;
+        chat.commissionAmount = split.adminAmount;
+        chat.commissionPercent = split.commissionPct;
         chat.status = 'completed';
         await chat.save({ session });
 
