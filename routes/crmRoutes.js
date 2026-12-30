@@ -8,6 +8,7 @@ const {
     createPaymentLink,
     receiveRazorpayWebhook
 } = require('../controllers/crmIntegrationController');
+const { createCrmLink } = require('../controllers/appLinkController');
 
 const router = express.Router();
 
@@ -20,5 +21,6 @@ router.get('/users/by-phone/:phone', lookupUserByPhone);
 router.get('/bookings', getBookingsByPhone);
 router.get('/bookings/:id', getBookingById);
 router.post('/payment-links', createPaymentLink);
+router.post('/links', createCrmLink);
 
 module.exports = router;

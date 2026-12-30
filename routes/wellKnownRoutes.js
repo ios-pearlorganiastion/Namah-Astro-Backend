@@ -9,8 +9,8 @@ const splitList = (value) =>
         .filter(Boolean);
 
 router.get('/assetlinks.json', (req, res) => {
-    const packageName = String(process.env.ANDROID_PACKAGE || '').trim();
-    const fingerprints = splitList(process.env.ANDROID_SHA256);
+    const packageName = String(process.env.ANDROID_PACKAGE || process.env.ANDROID_PACKAGE_NAME || '').trim();
+    const fingerprints = splitList(process.env.ANDROID_SHA256 || process.env.ANDROID_SHA256_CERT_FINGERPRINTS);
     if (!packageName || fingerprints.length === 0) return res.status(404).json({ success: false });
 
     res.set('Cache-Control', 'public, max-age=3600');
@@ -35,7 +35,7 @@ router.get('/apple-app-site-association', (req, res) => {
     return res.send(JSON.stringify({
         applinks: {
             apps: [],
-            details: [{ appID: appId, paths: ['/l/*'] }]
+            details: [{ appID: appId, paths: ['/l/*', '/open/*'] }]
         }
     }));
 });

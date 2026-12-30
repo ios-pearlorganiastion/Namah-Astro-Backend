@@ -59,6 +59,7 @@ app.use("/api/pandit", panditWalletRoutes);
 app.use("/api/user/profile", require("./routes/UserRoutes/userProfileRoutes"));
 app.use("/api/review", require("./routes/review/reviewRoutes"));
 app.use("/api/bookings", bookingRoutes);
+app.use(require("./routes/appLinkRoutes"));
 app.use("/api/crm", require("./routes/crmRoutes"));
 app.use("/api/wallet", require("./routes/UserRoutes/walletRoutes"));
 app.use("/api/match", require("./routes/UserRoutes/kundaliMatchMakingRoutes"));

@@ -1,5 +1,6 @@
 const axios = require('axios');
 const moment = require('moment-timezone');
+const { linkForEvent } = require('./appLinkService');
 
 const EVENTS_URL = process.env.CRM_EVENTS_URL ||
     'https://server2.pearl-developer.com/namohastro-crm/public/api/integration/events';
@@ -38,20 +39,20 @@ const sendCrmEvent = ({ event, eventId, ref, user, data }) => {
         return false;
     }
 
-    axios.post(EVENTS_URL, {
+    linkForEvent({ user, event, ref }).catch(() => ({})).then((link) => axios.post(EVENTS_URL, {
         event,
         event_id: eventId,
         ref: ref || eventId,
         phone,
         name: user.fullName || user.name || 'User',
-        data
+        data: { ...data, ...link }
     }, {
         headers: {
             'X-Api-Key': apiKey,
             'Content-Type': 'application/json'
         },
         timeout: 8000
-    }).then((response) => {
+    })).then((response) => {
         if (response.data?.status === 'failed') {
             console.error(`CRM reported event ${eventId} as failed`);
         }

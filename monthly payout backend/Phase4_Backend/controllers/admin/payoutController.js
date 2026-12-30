@@ -193,7 +193,7 @@ const recordResults = handle(async (req, res) => {
     const okCount = outcome.results.filter((r) => r.ok).length;
     await logAdminAction(req, { action: 'payout_item_update', targetModel: 'PayoutRun', targetId: req.params.id, meta: { recorded: okCount, rejected: outcome.results.length - okCount } });
     const run = await PayoutRun.findOne({ _id: req.params.id }).lean();
-    notifyPartners(outcome.notify, run?.period).catch(() => {});
+    notifyPartners(outcome.notify, run?.period).catch(() => { });
     return res.status(200).json({ success: true, data: { results: outcome.results, completed: outcome.completed, run: describeRun(run) } });
 });
 
@@ -245,3 +245,6 @@ module.exports = {
     getSettings, updateSettings, overview, listRuns, createRun, getRun, toggleItem,
     approveRun, cancelRun, recordResults, exportBankCsv, getTaxProfile, saveTaxProfile
 };
+
+
+//backend
