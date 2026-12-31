@@ -38,6 +38,13 @@ const articleSchema = new mongoose.Schema(
         point: { type: String },
       },
     ],
+    keyTakeawaysHtml: { type: String, default: "" },
+
+    metaTitle: { type: String },
+    metaDescription: { type: String },
+    ogTitle: { type: String },
+    ogDescription: { type: String },
+    featuredImageAlt: { type: String },
 
     ritual: {
       ritualTitle: { type: String },

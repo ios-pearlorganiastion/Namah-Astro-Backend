@@ -28,7 +28,7 @@ exports.createArticle = async (req, res) => {
       });
     }
 
-    const BACKEND_URL = "https://api.namahastro.com/article" || "http://localhost:5000/article";
+    const BLOG_BASE_URL = (process.env.PUBLIC_WEB_URL || "https://namahastro.com").replace(/\/+$/, "");
 
     const uploadPromises = [
       req.files?.thumbnail
@@ -66,7 +66,7 @@ exports.createArticle = async (req, res) => {
 
     const slug = req.body.slug;
 
-    const blogLink = `${BACKEND_URL}/blog/${slug}`;
+    const blogLink = `${BLOG_BASE_URL}/blog/${slug}`;
 
     const articleData = {
       ...req.body,
@@ -89,6 +89,7 @@ exports.createArticle = async (req, res) => {
       },
 
       keyTakeaways: parseSafely(req.body.keyTakeaways),
+      keyTakeawaysHtml: typeof req.body.keyTakeawaysHtml === "string" ? req.body.keyTakeawaysHtml : "",
       ritual: parseSafely(req.body.ritual),
       tags: parseSafely(req.body.tags),
 
@@ -227,7 +228,7 @@ exports.updateArticle = async (req, res) => {
 
     const articleId = req.params.id;
 
-    const BACKEND_URL = "https://api.namahastro.com/article"
+    const BLOG_BASE_URL = (process.env.PUBLIC_WEB_URL || "https://namahastro.com").replace(/\/+$/, "");
 
     const currentArticle = await Article.findById(articleId);
 
@@ -316,11 +317,15 @@ exports.updateArticle = async (req, res) => {
       updateData.tags = parseSafely(req.body.tags, currentArticle.tags);
     }
 
+    if (typeof req.body.keyTakeawaysHtml === "string") {
+      updateData.keyTakeawaysHtml = req.body.keyTakeawaysHtml;
+    }
+
     // Update slug and blog link only when slug is provided
     if (req.body.slug) {
       updateData.slug = req.body.slug;
 
-      updateData.blogLink = `${BACKEND_URL}/blog/${req.body.slug}`;
+      updateData.blogLink = `${BLOG_BASE_URL}/blog/${req.body.slug}`;
     }
 
     const updatedArticle = await Article.findByIdAndUpdate(
