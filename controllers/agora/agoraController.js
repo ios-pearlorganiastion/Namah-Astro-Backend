@@ -545,10 +545,11 @@ exports.endConsultation = async (req, res) => {
             await partner.save();
         }
 
-        if (refundAmount > 0) {
+        const refundTotal = refundAmount + (split.couponDiscount || 0);
+        if (refundTotal > 0) {
             const user = await User.findById(booking.user._id);
             if (user) {
-                user.walletBalance = (user.walletBalance || 0) + refundAmount;
+                user.walletBalance = (user.walletBalance || 0) + refundTotal;
                 await user.save();
             }
         }

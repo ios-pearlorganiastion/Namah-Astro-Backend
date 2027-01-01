@@ -1,6 +1,10 @@
 const mongoose = require("mongoose");
 const Banner = require("../../models/Banner/Banner");
 const Card = require("../../models/Banner/Card");
+const Partner = require("../../models/Partner/Partner");
+const jwt = require("jsonwebtoken");
+
+const PARTNER_KINDS = ["all", "astrologer", "guru", "pandit"];
 const bannerOffers = require("../../services/bannerOfferService");
 
 const scheduleFilter = (now) => ({
@@ -34,9 +38,32 @@ const getUserBanners = async (req, res) => {
     }
 };
 
+const resolvePartnerKind = async (req) => {
+    const requested = String(req.query.kind || "").toLowerCase();
+    if (PARTNER_KINDS.includes(requested) && requested !== "all") return requested;
+
+    const header = req.headers.authorization || "";
+    if (!header.startsWith("Bearer ")) return null;
+
+    try {
+        const decoded = jwt.verify(header.split(" ")[1], process.env.JWT_SECRET || "SECRET_KEY_123");
+        if (decoded.role === "pandit") return "pandit";
+        if (PARTNER_KINDS.includes(decoded.kind)) return decoded.kind;
+        if (!decoded.id || !mongoose.isValidObjectId(decoded.id)) return null;
+        const partner = await Partner.findById(decoded.id).select("kind").lean();
+        return partner && PARTNER_KINDS.includes(partner.kind) ? partner.kind : null;
+    } catch (error) {
+        return null;
+    }
+};
+
 const getPartnerBanners = async (req, res) => {
     try {
-        const banners = await findLiveBanners("partner");
+        const kind = await resolvePartnerKind(req);
+        const all = await findLiveBanners("partner");
+        const banners = all.filter(
+            (b) => !b.partnerKind || b.partnerKind === "all" || !kind || b.partnerKind === kind
+        );
 
         return res.status(200).json({
             success: true,

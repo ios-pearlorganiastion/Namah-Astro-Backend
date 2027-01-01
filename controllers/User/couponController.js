@@ -20,6 +20,7 @@ exports.getAvailableCoupons = async (req, res) => {
         const coupons = await Coupon.find({
             isActive: true,
             isPublic: { $ne: false },
+            $or: [{ appliesTo: "shop" }, { appliesTo: { $exists: false } }],
             startDate: { $lte: today },
             endDate: { $gte: today },
         }).sort({ createdAt: -1 });

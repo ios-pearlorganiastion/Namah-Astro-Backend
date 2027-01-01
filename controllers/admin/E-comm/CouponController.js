@@ -17,6 +17,12 @@ const validateCouponRules = ({ discountType, discountValue, startDate, endDate }
 };
 
 // ===================================
+const cleanScope = (value) => {
+    const allowed = ["shop", "chat", "call", "video"];
+    const list = (Array.isArray(value) ? value : []).filter((s) => allowed.includes(s));
+    return list.length > 0 ? [...new Set(list)] : ["shop"];
+};
+
 // Add Coupon
 // ===================================
 exports.addCoupon = async (req, res) => {
@@ -37,6 +43,7 @@ exports.addCoupon = async (req, res) => {
             startDate,
             endDate,
             isActive,
+            appliesTo,
         } = req.body;
 
         if (
@@ -91,6 +98,7 @@ exports.addCoupon = async (req, res) => {
             newUsersOnly,
             applicableCategories,
             isPublic,
+            appliesTo: cleanScope(appliesTo),
             startDate,
             endDate,
             isActive,
@@ -206,6 +214,7 @@ exports.updateCoupon = async (req, res) => {
         coupon.newUsersOnly = req.body.newUsersOnly ?? coupon.newUsersOnly;
         coupon.applicableCategories = req.body.applicableCategories ?? coupon.applicableCategories;
         coupon.isPublic = req.body.isPublic ?? coupon.isPublic;
+        if (req.body.appliesTo !== undefined) coupon.appliesTo = cleanScope(req.body.appliesTo);
         coupon.startDate = req.body.startDate ?? coupon.startDate;
         coupon.endDate = req.body.endDate ?? coupon.endDate;
         coupon.isActive = req.body.isActive ?? coupon.isActive;

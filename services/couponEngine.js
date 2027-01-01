@@ -110,6 +110,9 @@ const calculate = async (coupon, lines) => {
 };
 
 const evaluate = async (coupon, { userId, lines = [] } = {}) => {
+    const scope = Array.isArray(coupon.appliesTo) && coupon.appliesTo.length > 0 ? coupon.appliesTo : ["shop"];
+    if (!scope.includes("shop")) return { eligible: false, reason: "This coupon is for consultations only." };
+
     const windowError = checkWindow(coupon);
     if (windowError) return { eligible: false, reason: windowError };
 

@@ -325,7 +325,8 @@ const endChat = async (req, res) => {
             grossAmount: totalDeduct,
             session
         });
-        user.walletBalance -= totalDeduct;
+        const charged = totalDeduct - (split.couponDiscount || 0);
+        user.walletBalance -= charged;
         partner.walletBalance = (partner.walletBalance || 0) + split.partnerAmount;
         partner.isBusy = false; 
 
@@ -344,7 +345,7 @@ const endChat = async (req, res) => {
         await Transaction.create([{
             user: userId,
             razorpay_order_id: `chat_debit_${sessionId}_${Date.now()}`,
-            amount: totalDeduct,
+            amount: charged,
             status: 'success',
             type: 'debit',
             description: `Chat session fee for ${billedMinutes} minute(s)`
@@ -380,7 +381,8 @@ const endChat = async (req, res) => {
                 totalSeconds: diffSeconds,
                 billedMinutes: billedMinutes,
                 ratePerMinute: chat.ratePerMinute,
-                totalDeducted: totalDeduct,
+                totalDeducted: charged,
+                couponDiscount: split.couponDiscount || 0,
                 userRemainingBalance: user.walletBalance,
                 partnerUpdatedBalance: partner.walletBalance
             }

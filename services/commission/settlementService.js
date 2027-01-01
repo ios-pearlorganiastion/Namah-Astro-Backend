@@ -2,6 +2,7 @@ const EarningLedger = require('../../models/Commission/EarningLedger');
 const Partner = require('../../models/Partner/Partner');
 const User = require('../../models/User');
 const { getEngineMode, resolveRule, computeSplit, toPaise } = require('./commissionService');
+const consultCoupons = require('../consultCouponService');
 
 const SERVICE_BY_BOOKING_MODE = { Chat: 'chat', 'Voice Call': 'call', 'Video Call': 'video' };
 
@@ -16,7 +17,8 @@ const legacyResult = (gross, legacyPartnerAmount) => {
         adminAmount: fromPaise(Math.max(0, toPaise(gross) - toPaise(partnerAmount))),
         commissionPct: null,
         mode: 'off',
-        alreadySettled: false
+        alreadySettled: false,
+        couponDiscount: 0
     };
 };
 
@@ -47,6 +49,7 @@ const settleService = async ({
     const gross = Number(grossAmount) || 0;
     const legacyPartner = legacyPartnerAmount === undefined ? gross : Number(legacyPartnerAmount) || 0;
     let mode = 'off';
+    let couponHold = null;
 
     try {
         mode = await getEngineMode();
@@ -60,7 +63,8 @@ const settleService = async ({
                     adminAmount: 0,
                     commissionPct: existing.commissionPct,
                     mode,
-                    alreadySettled: true
+                    alreadySettled: true,
+                    couponDiscount: 0
                 };
             }
             return { ...legacyResult(gross, legacyPartner), mode, alreadySettled: true };
@@ -75,7 +79,22 @@ const settleService = async ({
         const rule = await resolveRule({ partnerId, partnerKind: kind, serviceType });
         const commissionPct = rule ? rule.percentage : 0;
         const grossPaise = toPaise(gross);
-        const { adminPaise, partnerPaise } = computeSplit(grossPaise, commissionPct);
+        const split = computeSplit(grossPaise, commissionPct);
+        const partnerPaise = split.partnerPaise;
+        let adminPaise = split.adminPaise;
+
+        if (mode === 'live' && userId) {
+            couponHold = await consultCoupons.consumeAtSettlement({
+                userId,
+                serviceType,
+                grossPaise,
+                adminPaise,
+                sourceType,
+                sourceId,
+                session: session || null
+            });
+            if (couponHold) adminPaise -= couponHold.discountPaise;
+        }
 
         const row = {
             sourceType,
@@ -91,6 +110,8 @@ const settleService = async ({
             legacyPartnerPaise: toPaise(legacyPartner),
             ruleId: rule ? rule._id : null,
             ruleMissing: !rule,
+            couponDiscountPaise: couponHold ? couponHold.discountPaise : 0,
+            couponClaimId: couponHold ? couponHold.claimId : null,
             mode
         };
 
@@ -98,6 +119,10 @@ const settleService = async ({
         try {
             await EarningLedger.create([row], useSession ? { session } : undefined);
         } catch (error) {
+            if (couponHold && !useSession) {
+                await consultCoupons.restore(couponHold.claimId, null);
+                couponHold = null;
+            }
             if (error && error.code === 11000) {
                 return { ...legacyResult(gross, legacyPartner), mode, alreadySettled: true };
             }
@@ -133,9 +158,13 @@ const settleService = async ({
             adminAmount: fromPaise(adminPaise),
             commissionPct,
             mode,
-            alreadySettled: false
+            alreadySettled: false,
+            couponDiscount: couponHold ? fromPaise(couponHold.discountPaise) : 0
         };
     } catch (error) {
+        if (couponHold && !session) {
+            await consultCoupons.restore(couponHold.claimId, null).catch(() => {});
+        }
         if (mode === 'live' && session) throw error;
         console.error('Settlement failed, using legacy amounts:', error.message);
         return legacyResult(gross, legacyPartner);

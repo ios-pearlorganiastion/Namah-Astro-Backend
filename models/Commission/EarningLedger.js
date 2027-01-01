@@ -15,6 +15,8 @@ const earningLedgerSchema = new mongoose.Schema({
     ruleId: { type: mongoose.Schema.Types.ObjectId, ref: 'CommissionRule', default: null },
     ruleMissing: { type: Boolean, default: false },
     adminCredited: { type: Boolean, default: false },
+    couponDiscountPaise: { type: Number, default: 0, min: 0 },
+    couponClaimId: { type: mongoose.Schema.Types.ObjectId, default: null },
     mode: { type: String, enum: ['shadow', 'live', 'legacy'], required: true },
     status: { type: String, enum: ['settled', 'reversed'], default: 'settled' },
     settledAt: { type: Date, default: Date.now }

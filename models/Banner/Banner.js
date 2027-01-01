@@ -53,6 +53,12 @@ const bannerSchema = new mongoose.Schema(
       default:"user"
     },
 
+    partnerKind: {
+      type: String,
+      enum: ["all", "astrologer", "guru", "pandit"],
+      default: "all"
+    },
+
     redirectType: {
       type: String,
       enum: ["none", "product", "category", "url", "coupon", "screen"],

@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 const Banner = require("../../models/Banner/Banner");
+
+const PARTNER_KINDS = ["all", "astrologer", "guru", "pandit"];
 const { BANNER_SCREENS } = require("../../models/Banner/Banner");
 const Coupon = require("../../models/E-comm/Coupon");
 const ConsultationCoupon = require("../../models/Coupon/ConsultationCoupon");
@@ -108,6 +110,7 @@ const addBanner = async (req, res) => {
             image: result.secure_url,
             type: req.body.type,
             bannerFor: req.body.bannerFor,
+            partnerKind: PARTNER_KINDS.includes(req.body.partnerKind) ? req.body.partnerKind : "all",
             slug: req.body.slug,
             ...redirect,
             startsAt: toDateOrNull(req.body.startsAt) ?? null,
@@ -207,6 +210,7 @@ const updateBanner = async (req, res) => {
         if (req.body.type !== undefined) updateData.type = req.body.type;
         if (req.body.slug !== undefined) updateData.slug = req.body.slug;
         if (req.body.bannerFor !== undefined) updateData.bannerFor = req.body.bannerFor;
+        if (PARTNER_KINDS.includes(req.body.partnerKind)) updateData.partnerKind = req.body.partnerKind;
         if (req.body.isActive !== undefined) updateData.isActive = toBool(req.body.isActive);
         if (req.body.priority !== undefined) updateData.priority = Number(req.body.priority);
 

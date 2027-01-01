@@ -99,7 +99,7 @@ exports.exotelWebhook = async (req, res) => {
             pEarning = split.partnerAmount;
 
             if (user) {
-                user.walletBalance = Math.max(0, parseFloat((user.walletBalance - finalCost).toFixed(2)));
+                user.walletBalance = Math.max(0, parseFloat((user.walletBalance - (finalCost - (split.couponDiscount || 0))).toFixed(2)));
                 await user.save({ session });
             }
 

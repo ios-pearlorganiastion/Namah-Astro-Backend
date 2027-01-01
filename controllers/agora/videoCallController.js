@@ -110,6 +110,9 @@ exports.terminateVideoCall = async (req, res) => {
         });
         const adminAmt = split.adminAmount;
         const finalEarnings = split.partnerAmount;
+        if (split.couponDiscount > 0) {
+            await User.updateOne({ _id: booking.user._id }, { $inc: { walletBalance: split.couponDiscount } }, { session });
+        }
         if (split.mode === 'live' && split.commissionPct !== null) booking.commissionPercentage = split.commissionPct;
 
         booking.status = 'completed';
@@ -227,6 +230,9 @@ exports.completeAndSettleCall = async (req, res) => {
         });
         const adminAmt = split.adminAmount;
         const earnings = split.partnerAmount;
+        if (split.couponDiscount > 0) {
+            await User.updateOne({ _id: booking.user._id }, { $inc: { walletBalance: split.couponDiscount } }, { session });
+        }
         if (split.mode === 'live' && split.commissionPct !== null) booking.commissionPercentage = split.commissionPct;
 
         booking.status = 'completed';

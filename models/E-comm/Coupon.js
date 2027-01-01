@@ -73,6 +73,11 @@ const couponSchema = new mongoose.Schema(
             default: true,
         },
 
+        appliesTo: {
+            type: [{ type: String, enum: ["shop", "chat", "call", "video"] }],
+            default: ["shop"],
+        },
+
         startDate: {
             type: Date,
             required: true,
