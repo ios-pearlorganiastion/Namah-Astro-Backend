@@ -8,10 +8,17 @@ const splitList = (value) =>
         .map((item) => item.trim())
         .filter(Boolean);
 
+const ANDROID_PACKAGE_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+$/;
+const SHA256_FINGERPRINT_PATTERN = /^(?:[A-Fa-f0-9]{2}:){31}[A-Fa-f0-9]{2}$/;
+
 router.get('/assetlinks.json', (req, res) => {
     const packageName = String(process.env.ANDROID_PACKAGE || process.env.ANDROID_PACKAGE_NAME || '').trim();
     const fingerprints = splitList(process.env.ANDROID_SHA256 || process.env.ANDROID_SHA256_CERT_FINGERPRINTS);
-    if (!packageName || fingerprints.length === 0) return res.status(404).json({ success: false });
+    if (!ANDROID_PACKAGE_PATTERN.test(packageName) ||
+        fingerprints.length === 0 ||
+        fingerprints.some((fingerprint) => !SHA256_FINGERPRINT_PATTERN.test(fingerprint))) {
+        return res.status(404).json({ success: false });
+    }
 
     res.set('Cache-Control', 'public, max-age=3600');
     return res.json([

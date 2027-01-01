@@ -86,7 +86,7 @@ const appleAppSiteAssociation = (req, res) => {
     res.type('application/json').json({
         applinks: {
             apps: [],
-            details: appId ? [{ appID: appId, paths: ['/open/*'] }] : []
+            details: appId ? [{ appID: appId, paths: ['/open/*', '/l/*'] }] : []
         }
     });
 };
