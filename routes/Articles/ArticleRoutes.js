@@ -17,15 +17,20 @@ const { verifyToken, verifyTokenOrGuest, isAdmin, isUser, isUserOrGuest } = requ
 
 const upload = require('../../middleware/upload'); 
 
-router.get('/list', verifyTokenOrGuest, isUserOrGuest, getAllArticles);
+const publishedOnly = (req, res, next) => {
+    req.query.isPublished = 'true';
+    next();
+};
 
-router.get('/featured', verifyTokenOrGuest, isUserOrGuest, getFeaturedArticle);
+router.get('/list', publishedOnly, getAllArticles);
 
-router.get('/categories', verifyTokenOrGuest, isUserOrGuest, getCategoriesList);
+router.get('/featured', getFeaturedArticle);
 
-router.get('/detail/:slug', verifyTokenOrGuest, isUserOrGuest, getArticleDetail);
+router.get('/categories', getCategoriesList);
 
-router.get('/related', verifyTokenOrGuest, isUserOrGuest, getRelatedArticles);
+router.get('/detail/:slug', getArticleDetail);
+
+router.get('/related', getRelatedArticles);
 
 router.post('/subscribe',verifyToken,isUser, subscribe);
 
